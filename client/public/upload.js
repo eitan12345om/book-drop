@@ -62,53 +62,54 @@ if (!isIOS) {
   fileInput.accept = ACCEPT_ATTR;
 }
 
+// `englishLabel` is only for the public bug report, which is written in English.
 const OPTIONS = [
   {
     id: 'kepubify',
     name: 'kepubify',
-    label: 'Kobo format',
-    tag: 'Kobo · EPUB',
-    description:
-      "Converts EPUB to Kobo's .kepub format — enables better typography, font control, and page turns. Only runs when sending an EPUB to a Kobo.",
+    englishLabel: 'Kobo format',
+    label: window.t('upload.options.kepubify.label'),
+    tag: window.t('upload.options.kepubify.tag'),
+    description: window.t('upload.options.kepubify.desc'),
     defaultChecked: false,
     enabledExtensions: ['.epub'],
   },
   {
     id: 'kindlegen',
     name: 'kindlegen',
-    label: 'Kindle format',
-    tag: 'Kindle · EPUB',
-    description:
-      "Converts EPUB to MOBI so Kindle can open it — Kindle doesn't natively support EPUB. Only runs when sending an EPUB to a Kindle.",
+    englishLabel: 'Kindle format',
+    label: window.t('upload.options.kindlegen.label'),
+    tag: window.t('upload.options.kindlegen.tag'),
+    description: window.t('upload.options.kindlegen.desc'),
     defaultChecked: false,
     enabledExtensions: ['.epub'],
   },
   {
     id: 'pdfcropmargins',
     name: 'pdfcropmargins',
-    label: 'Crop PDF margins',
-    tag: 'PDF only',
-    description:
-      'Trims white borders from PDF pages so text fills more of the small screen. Most useful for academic papers or scanned books with wide margins.',
+    englishLabel: 'Crop PDF margins',
+    label: window.t('upload.options.pdfcropmargins.label'),
+    tag: window.t('upload.options.pdfcropmargins.tag'),
+    description: window.t('upload.options.pdfcropmargins.desc'),
     defaultChecked: false,
     enabledExtensions: ['.pdf'],
   },
   {
     id: 'transliteration',
     name: 'transliteration',
-    label: 'Transliterate filename',
-    tag: 'Any file',
-    description:
-      "Replaces accented and non-Latin characters in the filename with ASCII equivalents (e.g. Ü→U, é→e). Helps older devices that can't handle Unicode filenames.",
+    englishLabel: 'Transliterate filename',
+    label: window.t('upload.options.transliteration.label'),
+    tag: window.t('upload.options.transliteration.tag'),
+    description: window.t('upload.options.transliteration.desc'),
     defaultChecked: false,
   },
   {
     id: 'fetchmetadata',
     name: 'fetchmetadata',
-    label: 'Update metadata',
-    tag: 'EPUB only',
-    description:
-      "Looks up title, author, publisher, and description from Google Books and updates the EPUB's internal metadata. You'll see what changed on the download page.",
+    englishLabel: 'Update metadata',
+    label: window.t('upload.options.fetchmetadata.label'),
+    tag: window.t('upload.options.fetchmetadata.tag'),
+    description: window.t('upload.options.fetchmetadata.desc'),
     defaultChecked: false,
     enabledExtensions: ['.epub'],
   },
@@ -201,10 +202,7 @@ function updateOptionAvailability(files) {
       }
     });
     if (optionsNote) {
-      optionsNote.textContent =
-        files.length > 1
-          ? 'Conversion options are unavailable when files have different formats.'
-          : '';
+      optionsNote.textContent = files.length > 1 ? window.t('upload.options.unavailableMixed') : '';
       optionsNote.classList.toggle('hidden', files.length <= 1);
     }
     return;
@@ -212,7 +210,7 @@ function updateOptionAvailability(files) {
 
   if (optionsNote) {
     optionsNote.textContent =
-      files.length > 1 ? `${files.length} ${ext} files selected — options apply to all.` : '';
+      files.length > 1 ? window.t('upload.options.appliesToAll', { count: files.length, ext }) : '';
     optionsNote.classList.toggle('hidden', files.length <= 1);
   }
 
@@ -258,17 +256,12 @@ let currentUploadId = 0;
 // Bumped by every selection change, so a slower pending file check can't overwrite a newer one.
 let handleFilesId = 0;
 
-function formatSize(bytes) {
-  return bytes > 1024 * 1024
-    ? `${(bytes / (1024 * 1024)).toFixed(1)} MB`
-    : `${Math.ceil(bytes / 1024)} KB`;
-}
-
-// Must match formatLimit() in src/utils.ts.
-function formatLimit(bytes) {
-  return bytes >= 1024 * 1024
-    ? `${+(bytes / (1024 * 1024)).toFixed(1)} MB`
-    : `${Math.ceil(bytes / 1024)} KB`;
+// Mirrors formatBytes() in src/i18n.ts.
+function formatBytes(bytes) {
+  if (bytes >= 1024 * 1024) {
+    return `${+(bytes / (1024 * 1024)).toFixed(1)} ${window.t('common.unit.mb')}`;
+  }
+  return `${Math.ceil(bytes / 1024)} ${window.t('common.unit.kb')}`;
 }
 
 function updateSubmitState() {
@@ -291,19 +284,20 @@ function setFiles(files) {
     zoneEmpty.classList.add('hidden');
     zoneSelected.classList.remove('hidden');
     zoneFileName.textContent = files[0].name;
-    zoneFileSize.textContent = formatSize(files[0].size);
+    zoneFileSize.textContent = formatBytes(files[0].size);
     dropZone.classList.add('has-file');
-    zoneAnnounce.textContent = `Selected ${files[0].name}`;
+    zoneAnnounce.textContent = window.t('upload.js.selectedSingle', { name: files[0].name });
     fileQueue.innerHTML = '';
     fileQueue.classList.add('hidden');
   } else {
     const totalSize = files.reduce((sum, f) => sum + f.size, 0);
     zoneEmpty.classList.add('hidden');
     zoneSelected.classList.remove('hidden');
-    zoneFileName.textContent = `${files.length} files selected`;
-    zoneFileSize.textContent = formatSize(totalSize);
+    const selectedText = window.t('upload.js.selectedMulti', { count: files.length });
+    zoneFileName.textContent = selectedText;
+    zoneFileSize.textContent = formatBytes(totalSize);
     dropZone.classList.add('has-file');
-    zoneAnnounce.textContent = `${files.length} files selected`;
+    zoneAnnounce.textContent = selectedText;
     fileQueue.innerHTML = '';
     files.forEach((f, idx) => {
       const li = document.createElement('li');
@@ -313,15 +307,15 @@ function setFiles(files) {
       nameSpan.textContent = f.name;
       const sizeSpan = document.createElement('span');
       sizeSpan.className = 'fq-size';
-      sizeSpan.textContent = formatSize(f.size);
+      sizeSpan.textContent = formatBytes(f.size);
       const statusSpan = document.createElement('span');
       statusSpan.className = 'fq-status';
       statusSpan.id = `fq-status-${idx}`;
-      statusSpan.textContent = 'queued';
+      statusSpan.textContent = window.t('upload.js.queueQueued');
       const removeBtn = document.createElement('button');
       removeBtn.type = 'button';
       removeBtn.className = 'fq-remove';
-      removeBtn.setAttribute('aria-label', `Remove ${f.name}`);
+      removeBtn.setAttribute('aria-label', window.t('common.removeAriaLabel', { name: f.name }));
       removeBtn.textContent = '\u00d7';
       removeBtn.addEventListener('click', () => {
         const newFiles = selectedFiles.filter((_, i) => i !== idx);
@@ -400,13 +394,13 @@ function readHistory() {
 function relativeTime(sentAt) {
   const mins = Math.floor((Date.now() - sentAt) / 60_000);
   if (mins < 1) {
-    return 'just now';
+    return window.t('upload.js.timeJustNow');
   }
   if (mins < 60) {
-    return `${mins} min ago`;
+    return window.tc('upload.js.timeMinAgo', mins);
   }
   const hrs = Math.floor(mins / 60);
-  return `${hrs} hr ago`;
+  return window.tc('upload.js.timeHrAgo', hrs);
 }
 
 function renderHistory() {
@@ -511,44 +505,52 @@ async function rejectionReason(file) {
 }
 
 function sizeMessage(file) {
-  return `\u201c${file.name}\u201d is ${formatSize(file.size)} \u2014 the limit is ${formatLimit(MAX_FILE_SIZE)} per file.`;
+  return window.t('upload.js.sizeLimitExceeded', {
+    name: file.name,
+    size: formatBytes(file.size),
+    limit: formatBytes(MAX_FILE_SIZE),
+  });
 }
 
-const ALLOWED_FORMATS_LINE = `Allowed: ${ACCEPTED_EXTENSIONS.join(', ')}`;
-const MISSING_EXTENSION_HINT =
-  'If this is a book, its name may be missing its extension (such as .epub). Try choosing it from Files.';
+const ALLOWED_FORMATS_LINE = window.t('upload.js.allowedFormats', {
+  formats: ACCEPTED_EXTENSIONS.join(', '),
+});
+const MISSING_EXTENSION_HINT = window.t('upload.js.missingExtensionHint');
 
 function rejectionMessage(rejected) {
   if (rejected.length === 1) {
     const { file, reason } = rejected[0];
     if (reason === 'format') {
-      return `Unsupported format: ${file.name}\n${ALLOWED_FORMATS_LINE}\n${MISSING_EXTENSION_HINT}`;
+      return [
+        window.t('upload.js.unsupportedFormat', { name: file.name }),
+        ALLOWED_FORMATS_LINE,
+        MISSING_EXTENSION_HINT,
+      ].join('\n');
     }
     if (reason === 'size') {
       return sizeMessage(file);
     }
-    return `\u201c${file.name}\u201d isn\u2019t a valid EPUB file. It may be damaged or not fully downloaded. Try downloading it again.`;
+    return window.t('common.invalidEpub', { name: file.name });
   }
-  const lines = [`${rejected.length} files weren\u2019t added:`];
+  const lines = [window.t('upload.js.rejectedManyHeader', { count: rejected.length })];
   for (const { file, reason } of rejected) {
     if (reason === 'format') {
-      lines.push(`\u2022 \u201c${file.name}\u201d is an unsupported format.`);
+      lines.push(`\u2022 ${window.t('upload.js.rejectedFormat', { name: file.name })}`);
     } else if (reason === 'size') {
       lines.push(`\u2022 ${sizeMessage(file)}`);
     } else {
-      lines.push(`\u2022 \u201c${file.name}\u201d isn\u2019t a valid EPUB file.`);
+      lines.push(`\u2022 ${window.t('upload.js.rejectedEpub', { name: file.name })}`);
     }
   }
   if (rejected.some((r) => r.reason === 'format')) {
     lines.push(ALLOWED_FORMATS_LINE, MISSING_EXTENSION_HINT);
   }
   if (rejected.some((r) => r.reason === 'epub')) {
-    lines.push(
-      'Invalid EPUB files may be damaged or not fully downloaded. Try downloading them again.'
-    );
+    lines.push(window.t('upload.js.invalidEpubManyHint'));
   }
   return lines.join('\n');
 }
+
 async function handleFiles(files) {
   const id = ++handleFilesId;
   if (!files || files.length === 0) {
@@ -599,12 +601,12 @@ function buildSuccessToast(results) {
   const files = results.filter((r) => r.filename);
   const urlAdded = results.some((r) => !r.filename && r.url);
   if (files.length === 0) {
-    return 'URL added';
+    return window.t('upload.js.toastUrlAdded');
   }
-  const device = files.find((r) => r.device)?.device ?? 'your device';
-  const sent =
-    files.length === 1 ? `1 file sent to ${device}` : `${files.length} files sent to ${device}`;
-  return urlAdded ? `${sent}, URL added` : sent;
+  const device = files.find((r) => r.device)?.device ?? window.t('common.yourDevice');
+  return window.tc(urlAdded ? 'upload.js.toastSentUrl' : 'upload.js.toastSent', files.length, {
+    device,
+  });
 }
 
 function showToast(message) {
@@ -636,6 +638,23 @@ function setProgress(value, visible) {
   progressFill.style.setProperty('--progress', `${value}%`);
 }
 
+// One line of the success message for a file, with its conversion and metadata notes.
+function describeSentFile(r) {
+  if (r.conversionTool && r.metadataFailed) {
+    return window.t('upload.js.itemConvertedUnchanged', {
+      name: r.filename,
+      tool: r.conversionTool,
+    });
+  }
+  if (r.conversionTool) {
+    return window.t('upload.js.itemConverted', { name: r.filename, tool: r.conversionTool });
+  }
+  if (r.metadataFailed) {
+    return window.t('upload.js.itemUnchanged', { name: r.filename });
+  }
+  return r.filename;
+}
+
 function formatSuccessMessages(results) {
   const fileResults = results.filter((r) => r.filename);
   const urlResults = results.filter((r) => !r.filename && r.url);
@@ -646,32 +665,30 @@ function formatSuccessMessages(results) {
     const r = fileResults[0];
     lines.push(
       r.conversionTool
-        ? `Sent to ${r.device} (converted with ${r.conversionTool})`
-        : `Sent to ${r.device}`
+        ? window.t('upload.js.successSentConverted', { device: r.device, tool: r.conversionTool })
+        : window.t('upload.js.successSent', { device: r.device })
     );
     lines.push(`\u2022 ${r.filename}`);
     if (r.url) {
-      lines.push(`URL added: ${r.url}`);
+      lines.push(window.t('upload.js.successUrlAdded', { url: r.url }));
     }
     if (r.metadataFailed) {
-      lines.push('(Metadata lookup failed \u2014 original metadata kept.)');
+      lines.push(window.t('upload.js.successMetadataFailed'));
     }
   } else if (fileResults.length > 1) {
-    lines.push(`${fileResults.length} files sent to ${fileResults[0].device}`);
+    lines.push(
+      window.t('upload.js.successManyHeader', {
+        count: fileResults.length,
+        device: fileResults[0].device,
+      })
+    );
     for (const r of fileResults) {
-      let entry = `\u2022 ${r.filename}`;
-      if (r.conversionTool) {
-        entry += ` \u2014 converted with ${r.conversionTool}`;
-      }
-      if (r.metadataFailed) {
-        entry += ' \u2014 metadata unchanged';
-      }
-      lines.push(entry);
+      lines.push(`\u2022 ${describeSentFile(r)}`);
     }
   }
 
   for (const r of urlResults) {
-    lines.push(`URL added: ${r.url}`);
+    lines.push(window.t('upload.js.successUrlAdded', { url: r.url }));
   }
 
   return lines.join('\n');
@@ -690,18 +707,19 @@ function readResult(xhr) {
 }
 
 // A proxy in front of the server (e.g. Cloudflare rejecting an oversized body) answers
-// with an HTML page, which must not be shown verbatim.
-function uploadErrorMessage(xhr, fallback) {
+// with an HTML page, which must not be shown verbatim. `failureKey` is the message to use
+// for any other status, and takes the HTTP status as `{status}`.
+function uploadErrorMessage(xhr, failureKey) {
   const body = readJson(xhr);
   if (typeof body?.error === 'string') {
     return body.error;
   }
   if (xhr.status === 413) {
     return MAX_FILE_SIZE
-      ? `File too large \u2014 the limit is ${formatLimit(MAX_FILE_SIZE)} per file.`
-      : 'File too large.';
+      ? window.t('common.fileTooLarge', { limit: formatBytes(MAX_FILE_SIZE) })
+      : window.t('upload.js.fileTooLarge');
   }
-  return `${fallback} (HTTP ${xhr.status}) Please try again in a moment.`;
+  return window.t(failureKey, { status: xhr.status });
 }
 
 const FILE_SPECIFIC_STATUSES = new Set([413, 422, 500]);
@@ -709,12 +727,12 @@ const FILE_SPECIFIC_STATUSES = new Set([413, 422, 500]);
 // Leaves out the filename, since book titles can be private.
 function bugReportUrl({ file, message, ref }) {
   const options = OPTIONS.filter(({ id }) => document.getElementById(id).checked).map(
-    ({ label }) => label
+    ({ englishLabel }) => englishLabel
   );
   const ext = file.name.includes('.') ? file.name.split('.').pop().toUpperCase() : 'Unknown';
   const fileSummary = [
     ext,
-    formatSize(file.size),
+    formatBytes(file.size),
     ...(options.length ? options : ['no options']),
   ].join(', ');
   const params = new URLSearchParams({
@@ -733,27 +751,57 @@ function appendReportLink(failure) {
   link.href = bugReportUrl(failure);
   link.target = '_blank';
   link.rel = 'noopener noreferrer';
-  link.textContent = 'Report this problem';
-  statusMsg.append(`\nReference: ${failure.ref} \u00b7 `, link);
+  link.textContent = window.t('upload.js.reportProblem');
+  // The link is a DOM node, so the sentence is split at a marker and the link goes between.
+  const marker = '\u0000';
+  const text = window.t('upload.js.referenceWithReport', { ref: failure.ref, report: marker });
+  const [before, after = ''] = text.split(marker);
+  statusMsg.append(`\n${before}`, link, after);
 }
 
 function uploadFailureMessage(failures, unsent, total) {
   if (total === 1) {
     return failures[0].message;
   }
+  // A message that already names the file is shown as it is.
   const describe = ({ file, message }) =>
-    message.includes(`\u201c${file.name}\u201d`) ? message : `\u201c${file.name}\u201d: ${message}`;
+    message.includes(file.name)
+      ? message
+      : window.t('upload.js.namedFailure', { name: file.name, message });
   const lines =
     failures.length === 1
       ? [describe(failures[0])]
       : [
-          `${failures.length} files weren\u2019t sent:`,
+          window.t('upload.js.failedManyHeader', { count: failures.length }),
           ...failures.map((f) => `\u2022 ${describe(f)}`),
         ];
   if (unsent.length > 0) {
-    lines.push(`Not sent: ${unsent.map((f) => `\u201c${f.name}\u201d`).join(', ')}`);
+    const separator = window.t('upload.js.listSeparator');
+    const names = unsent
+      .map((f) => window.t('upload.js.quotedName', { name: f.name }))
+      .join(separator);
+    lines.push(window.t('upload.js.notSentList', { files: names }));
   }
   return lines.join('\n');
+}
+
+// Status text while one file of a batch is being sent, e.g. "Uploading 2 of 3…".
+function uploadingText(i, total) {
+  return total > 1
+    ? window.t('upload.js.uploadingMulti', { current: i + 1, total })
+    : window.t('upload.js.uploading');
+}
+
+function progressText(i, total, pct) {
+  return total > 1
+    ? window.t('upload.js.progressMulti', { current: i + 1, total, pct })
+    : window.t('upload.js.progressSingle', { pct });
+}
+
+function processingText(i, total) {
+  return total > 1
+    ? window.t('upload.js.processingMulti', { current: i + 1, total })
+    : window.t('upload.js.processingSingle');
 }
 
 function attemptUpload(formData, onProgress) {
@@ -796,7 +844,7 @@ async function uploadOneFile(key, urlVal, file, onProgress) {
     xhr = await attemptUpload(buildFormData(key, urlVal, file), onProgress);
   } catch {
     onProgress(0);
-    showStatus('info', 'Retrying\u2026');
+    showStatus('info', window.t('upload.js.retrying'));
     let retryFile;
     try {
       const buffer = await file.arrayBuffer();
@@ -814,13 +862,13 @@ document.getElementById('upload-form').addEventListener('submit', async (e) => {
 
   const key = document.getElementById('keyinput').value.trim().toUpperCase();
   if (key.length !== 4) {
-    showStatus('error', 'Please enter the 4-character key shown on your e-reader.');
+    showStatus('error', window.t('upload.js.validationKey'));
     return;
   }
 
   const urlVal = urlInput.value.trim();
   if (selectedFiles.length === 0 && !urlVal) {
-    showStatus('error', 'Please choose a file or enter a URL.');
+    showStatus('error', window.t('upload.js.validationEmpty'));
     return;
   }
 
@@ -831,7 +879,7 @@ document.getElementById('upload-form').addEventListener('submit', async (e) => {
         throw new Error();
       }
     } catch {
-      showStatus('error', 'Please enter a valid http or https URL.');
+      showStatus('error', window.t('upload.js.validationUrl'));
       return;
     }
   }
@@ -844,7 +892,7 @@ document.getElementById('upload-form').addEventListener('submit', async (e) => {
 
   if (urlVal && filesToUpload.length > 0) {
     setProgress(0, true);
-    showStatus('info', 'Staging URL\u2026');
+    showStatus('info', window.t('upload.js.stagingUrl'));
     let urlXhr;
     try {
       urlXhr = await attemptUpload(buildFormData(key, urlVal, null), () => {});
@@ -854,7 +902,7 @@ document.getElementById('upload-form').addEventListener('submit', async (e) => {
       }
       submitBtn.disabled = false;
       setProgress(0, false);
-      showStatus('error', 'Could not reach the server. Is it running?');
+      showStatus('error', window.t('common.serverUnreachable'));
       return;
     }
     if (uploadId !== currentUploadId) {
@@ -863,7 +911,7 @@ document.getElementById('upload-form').addEventListener('submit', async (e) => {
     if (urlXhr.status < 200 || urlXhr.status >= 300) {
       submitBtn.disabled = false;
       setProgress(0, false);
-      showStatus('error', uploadErrorMessage(urlXhr, 'Failed to stage URL.'));
+      showStatus('error', uploadErrorMessage(urlXhr, 'upload.js.httpErrorStage'));
       return;
     }
     successResults.push(readResult(urlXhr));
@@ -871,7 +919,7 @@ document.getElementById('upload-form').addEventListener('submit', async (e) => {
 
   if (filesToUpload.length === 0) {
     setProgress(0, true);
-    showStatus('info', 'Uploading\u2026');
+    showStatus('info', window.t('upload.js.uploading'));
     let xhr;
     try {
       xhr = await attemptUpload(buildFormData(key, urlVal, null), () => {});
@@ -881,7 +929,7 @@ document.getElementById('upload-form').addEventListener('submit', async (e) => {
       }
       submitBtn.disabled = false;
       setProgress(0, false);
-      showStatus('error', 'Could not reach the server. Is it running?');
+      showStatus('error', window.t('common.serverUnreachable'));
       return;
     }
     if (uploadId !== currentUploadId) {
@@ -895,7 +943,7 @@ document.getElementById('upload-form').addEventListener('submit', async (e) => {
       urlInput.value = '';
       updateSubmitState();
     } else {
-      showStatus('error', uploadErrorMessage(xhr, 'Upload failed.'));
+      showStatus('error', uploadErrorMessage(xhr, 'upload.js.httpErrorUpload'));
     }
     return;
   }
@@ -911,29 +959,27 @@ document.getElementById('upload-form').addEventListener('submit', async (e) => {
       return;
     }
 
-    const fileLabel = total > 1 ? ` (${i + 1} of ${total})` : '';
-
     const onProgress = (pct) => {
       setProgress(pct, true);
       if (pct < 100) {
-        statusMsg.textContent = `Uploading${fileLabel}\u2026 ${pct}%`;
+        statusMsg.textContent = progressText(i, total, pct);
         if (total > 1) {
           setFileQueueStatus(i, `${pct}%`, 'uploading');
         }
       } else {
-        statusMsg.textContent = `Processing${fileLabel} please wait`;
+        statusMsg.textContent = processingText(i, total);
         if (total > 1) {
-          setFileQueueStatus(i, 'processing', 'uploading');
+          setFileQueueStatus(i, window.t('upload.js.queueProcessing'), 'uploading');
         }
       }
     };
 
     setProgress(0, true);
-    statusMsg.textContent = `Uploading${fileLabel}\u2026`;
+    statusMsg.textContent = uploadingText(i, total);
     statusMsg.className = 'status-msg status-info is-processing';
     statusMsg.classList.remove('hidden');
     if (total > 1) {
-      setFileQueueStatus(i, 'uploading\u2026', 'uploading');
+      setFileQueueStatus(i, window.t('upload.js.queueUploading'), 'uploading');
     }
 
     const file = filesToUpload[i];
@@ -944,17 +990,17 @@ document.getElementById('upload-form').addEventListener('submit', async (e) => {
       if (uploadId !== currentUploadId) {
         return;
       }
-      setFileQueueStatus(i, '\u2717 error', 'error');
+      setFileQueueStatus(i, window.t('upload.js.queueError'), 'error');
       if (err.message === 'read') {
         failures.push({
           file,
-          message: `Could not read \u201c${file.name}\u201d \u2014 try downloading it to your device first.`,
+          message: window.t('upload.js.couldNotReadFile', { name: file.name }),
         });
         continue;
       }
       failures.push({
         file,
-        message: `Upload failed for \u201c${file.name}\u201d. Try downloading the file to your device before uploading.`,
+        message: window.t('upload.js.uploadFailedFile', { name: file.name }),
       });
       stoppedAt = i + 1;
       break;
@@ -965,10 +1011,10 @@ document.getElementById('upload-form').addEventListener('submit', async (e) => {
     }
 
     if (xhr.status < 200 || xhr.status >= 300) {
-      setFileQueueStatus(i, '\u2717 error', 'error');
+      setFileQueueStatus(i, window.t('upload.js.queueError'), 'error');
       failures.push({
         file,
-        message: uploadErrorMessage(xhr, 'Upload failed.'),
+        message: uploadErrorMessage(xhr, 'upload.js.httpErrorUpload'),
         ref: readJson(xhr)?.ref,
       });
       if (FILE_SPECIFIC_STATUSES.has(xhr.status)) {
@@ -978,7 +1024,7 @@ document.getElementById('upload-form').addEventListener('submit', async (e) => {
       break;
     }
 
-    setFileQueueStatus(i, '\u2713 done', 'done');
+    setFileQueueStatus(i, window.t('upload.js.queueDone'), 'done');
     successResults.push(readResult(xhr));
   }
 
@@ -987,7 +1033,7 @@ document.getElementById('upload-form').addEventListener('submit', async (e) => {
   }
   const unsent = filesToUpload.slice(stoppedAt);
   for (let j = stoppedAt; j < total; j++) {
-    setFileQueueStatus(j, 'not sent', null);
+    setFileQueueStatus(j, window.t('upload.js.queueNotSent'), null);
   }
   submitBtn.disabled = false;
   setProgress(0, false);

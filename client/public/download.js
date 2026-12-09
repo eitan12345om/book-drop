@@ -61,10 +61,8 @@ function handleStatusPayload(data) {
   setStatus(
     hasContent ? 'active' : 'waiting',
     hasContent
-      ? itemCount === 1
-        ? 'File ready \u2014 tap to download'
-        : 'Files ready \u2014 tap to download'
-      : 'Waiting for a file to be sent\u2026'
+      ? window.tc('download.js.readyToDownload', itemCount)
+      : window.t('download.js.waitingForFile')
   );
   renderDownloads(files, urls);
 }
@@ -105,7 +103,7 @@ function startSSE(key) {
     currentKey = null;
     renderDownloads([], []);
     setStatus('idle', '');
-    showError('Key expired. Tap refresh to get a new one.');
+    showError(window.t('download.js.keyExpired'));
   });
 
   es.onerror = function () {
@@ -115,6 +113,13 @@ function startSSE(key) {
       pollTimer = setInterval(poll, POLL_INTERVAL_MS);
     }
   };
+}
+
+// Falls back to the raw field name for fields the catalog doesn't know about.
+function metadataFieldLabel(field) {
+  var key = 'download.js.field.' + field;
+  var label = window.t(key);
+  return label === key ? field : label;
 }
 
 function renderDownloads(files, urls) {
@@ -129,11 +134,11 @@ function renderDownloads(files, urls) {
   }
 
   if (hasFiles && hasUrls) {
-    downloadCardTitle.textContent = 'Downloads & links';
+    downloadCardTitle.textContent = window.t('download.card.titleBoth');
   } else if (hasFiles) {
-    downloadCardTitle.textContent = files.length === 1 ? 'Download' : 'Downloads';
+    downloadCardTitle.textContent = window.tc('download.card.title', files.length);
   } else {
-    downloadCardTitle.textContent = 'Links';
+    downloadCardTitle.textContent = window.t('download.card.titleLinks');
   }
 
   downloadList.innerHTML = '';
@@ -162,7 +167,7 @@ function renderDownloads(files, urls) {
       (function (entryEl, fileName) {
         var btn = document.createElement('button');
         btn.className = 'btn-delete';
-        btn.setAttribute('aria-label', 'Remove ' + fileName);
+        btn.setAttribute('aria-label', window.t('common.removeAriaLabel', { name: fileName }));
         btn.innerHTML =
           '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M8.75 1A2.75 2.75 0 0 0 6 3.75v.443c-.795.077-1.584.176-2.365.298a.75.75 0 1 0 .23 1.482l.149-.022.841 10.518A2.75 2.75 0 0 0 7.596 19h4.807a2.75 2.75 0 0 0 2.742-2.53l.841-10.52.149.023a.75.75 0 0 0 .23-1.482A41.03 41.03 0 0 0 14 4.193V3.75A2.75 2.75 0 0 0 11.25 1h-2.5ZM10 4c.84 0 1.673.025 2.5.075V3.75c0-.69-.56-1.25-1.25-1.25h-2.5c-.69 0-1.25.56-1.25 1.25v.325C8.327 4.025 9.16 4 10 4ZM8.58 7.72a.75.75 0 0 0-1.5.06l.3 7.5a.75.75 0 1 0 1.5-.06l-.3-7.5Zm4.34.06a.75.75 0 1 0-1.5-.06l-.3 7.5a.75.75 0 1 0 1.5.06l.3-7.5Z" clip-rule="evenodd"/></svg>';
         btn.addEventListener('click', function () {
@@ -202,10 +207,10 @@ function renderDownloads(files, urls) {
           diffRow.className = 'metadata-diff-row';
           var fieldEl = document.createElement('span');
           fieldEl.className = 'metadata-field';
-          fieldEl.textContent = field;
+          fieldEl.textContent = metadataFieldLabel(field);
           var beforeEl = document.createElement('span');
           beforeEl.className = 'metadata-before';
-          beforeEl.textContent = change.before || '(none)';
+          beforeEl.textContent = change.before || window.t('download.js.metadataNone');
           var arrowEl = document.createElement('span');
           arrowEl.className = 'metadata-arrow';
           arrowEl.textContent = '\u2192';
@@ -273,7 +278,7 @@ function poll() {
       handleStatusPayload(data);
     } else if (xhr.status === 0) {
       stopPolling();
-      showError('Could not reach the server.');
+      showError(window.t('download.js.couldNotReachServer'));
       setStatus('idle', '');
     } else {
       stopPolling();
@@ -281,7 +286,7 @@ function poll() {
       currentKey = null;
       renderDownloads([], []);
       setStatus('idle', '');
-      showError('Key expired. Tap refresh to get a new one.');
+      showError(window.t('download.js.keyExpired'));
     }
   };
   xhr.send();
@@ -295,9 +300,9 @@ function requestKey() {
   var abandonKey = currentKey;
   currentKey = null;
   keyDisplay.textContent = '\u2013\u2013\u2013\u2013';
-  keyDisplay.setAttribute('aria-label', 'Generating key');
+  keyDisplay.setAttribute('aria-label', window.t('download.key.generating'));
   renderDownloads([], []);
-  setStatus('idle', 'Generating key\u2026');
+  setStatus('idle', window.t('download.key.generatingEllipsis'));
   refreshBtn.disabled = true;
 
   var xhr = new XMLHttpRequest();
@@ -316,19 +321,22 @@ function requestKey() {
       try {
         data = JSON.parse(xhr.responseText);
       } catch (_) {
-        showError('Unexpected server response.');
+        showError(window.t('download.js.unexpectedResponse'));
         setStatus('idle', '');
         return;
       }
       var key = data.key;
       currentKey = key;
       keyDisplay.textContent = key;
-      keyDisplay.setAttribute('aria-label', 'Key: ' + key.split('').join(' '));
-      setStatus('waiting', 'Waiting for a file to be sent\u2026');
+      keyDisplay.setAttribute(
+        'aria-label',
+        window.t('download.js.keyAriaLabel', { spacedKey: key.split('').join(' ') })
+      );
+      setStatus('waiting', window.t('download.js.waitingForFile'));
       updateQR(key);
       startSSE(key);
     } else {
-      showError(xhr.responseText || 'Could not reach the server. Is it running?');
+      showError(xhr.responseText || window.t('common.serverUnreachable'));
       setStatus('idle', '');
     }
   };

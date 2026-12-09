@@ -9,8 +9,16 @@ import { fileURLToPath } from 'url';
 import { BOOKDROP_VERSION, DISABLE_HSTS, MAX_FILE_SIZE } from './config.js';
 import { logger } from './logger.js';
 import type { KeyInfo } from './types.js';
-import { isEreaderAgent, extractSharedUrl, formatLimit, newErrorRef } from './utils.js';
+import { isEreaderAgent, extractSharedUrl, newErrorRef } from './utils.js';
 import { serveHtml, makeNotifySSE } from './middleware.js';
+import {
+  DOWNLOAD_CLIENT_KEY_PREFIXES,
+  UPLOAD_CLIENT_KEY_PREFIXES,
+  formatBytes,
+  getClientBundle,
+  serializeJsonForHtml,
+  t,
+} from './i18n.js';
 import { makeKeysRouter } from './routes/keys.js';
 import { makeUploadRouter } from './routes/upload.js';
 
@@ -24,7 +32,17 @@ export function createApp(options?: { staticDir?: string; viewsDir?: string }) {
   const app = express();
 
   const nonceMap = new WeakMap<IncomingMessage, string>();
+  const nonceFor = (req: IncomingMessage): string => nonceMap.get(req) ?? '';
   const notifySSE = makeNotifySSE(sseClients);
+
+  // The download page is also served to e-readers at /receive, so both routes share this.
+  const downloadPage = (req: express.Request, ereaderClass: string) => ({
+    nonce: nonceFor(req),
+    text: { EREADER_CLASS_PLACEHOLDER: ereaderClass, VERSION_PLACEHOLDER: BOOKDROP_VERSION },
+    raw: {
+      I18N_BUNDLE_PLACEHOLDER: serializeJsonForHtml(getClientBundle(DOWNLOAD_CLIENT_KEY_PREFIXES)),
+    },
+  });
 
   app.use(
     compression({
@@ -77,12 +95,7 @@ export function createApp(options?: { staticDir?: string; viewsDir?: string }) {
 
   app.use((req, res, next) => {
     if (!DISABLE_HSTS && !req.secure) {
-      res
-        .status(400)
-        .type('text')
-        .send(
-          'Book-Drop is configured to use HSTS, but you connected over HTTP. Either connect over HTTPS or set environment variable "DISABLE_HSTS=1" to disable.'
-        );
+      res.status(400).type('text').send(t('server.error.hstsRequired'));
 
       return;
     }
@@ -129,39 +142,43 @@ export function createApp(options?: { staticDir?: string; viewsDir?: string }) {
   });
   app.get('/receive', (req, res, next) => {
     const ereaderClass = isEreaderAgent(req.get('user-agent') ?? '') ? 'ereader' : '';
-    void serveHtml(VIEWS_DIR, 'download.html', nonceMap.get(req) ?? '', res, next, {
-      EREADER_CLASS_PLACEHOLDER: ereaderClass,
-      VERSION_PLACEHOLDER: BOOKDROP_VERSION,
-    });
+    void serveHtml(VIEWS_DIR, 'download.html', res, next, downloadPage(req, ereaderClass));
   });
   app.get('/', (req, res, next) => {
-    const ua = req.get('user-agent') ?? '';
-    const isEreader = isEreaderAgent(ua);
-    const page = isEreader ? 'download.html' : 'upload.html';
-    const extras: Record<string, string> = isEreader
-      ? { EREADER_CLASS_PLACEHOLDER: 'ereader', VERSION_PLACEHOLDER: BOOKDROP_VERSION }
-      : {
-          MAX_FILE_SIZE_PLACEHOLDER: String(MAX_FILE_SIZE),
-          MAX_FILE_SIZE_LABEL_PLACEHOLDER: formatLimit(MAX_FILE_SIZE),
-          VERSION_PLACEHOLDER: BOOKDROP_VERSION,
-        };
-    void serveHtml(VIEWS_DIR, page, nonceMap.get(req) ?? '', res, next, extras);
+    const isEreader = isEreaderAgent(req.get('user-agent') ?? '');
+    if (isEreader) {
+      void serveHtml(VIEWS_DIR, 'download.html', res, next, downloadPage(req, 'ereader'));
+      return;
+    }
+    void serveHtml(VIEWS_DIR, 'upload.html', res, next, {
+      nonce: nonceFor(req),
+      text: {
+        MAX_FILE_SIZE_PLACEHOLDER: String(MAX_FILE_SIZE),
+        MAX_FILE_SIZE_LIMIT_TEXT_PLACEHOLDER: t('upload.dropzone.limit', {
+          limit: formatBytes(MAX_FILE_SIZE),
+        }),
+        VERSION_PLACEHOLDER: BOOKDROP_VERSION,
+      },
+      raw: {
+        I18N_BUNDLE_PLACEHOLDER: serializeJsonForHtml(getClientBundle(UPLOAD_CLIENT_KEY_PREFIXES)),
+      },
+    });
   });
 
-  app.use((_req: express.Request, res: express.Response) => {
-    res.status(404).json({ error: 'Not found.' });
+  app.use((req: express.Request, res: express.Response) => {
+    res.status(404).json({ error: t('server.error.notFound') });
   });
 
   app.use(
-    (err: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+    (err: unknown, req: express.Request, res: express.Response, _next: express.NextFunction) => {
       if (err instanceof URIError) {
-        res.status(400).json({ error: 'Bad request.' });
+        res.status(400).json({ error: t('server.error.badRequest') });
         return;
       }
       const ref = newErrorRef();
       logger.error({ err, ref }, 'Unhandled error');
       if (!res.headersSent) {
-        res.status(500).json({ error: 'Internal server error.', ref });
+        res.status(500).json({ error: t('server.error.internal'), ref });
       }
     }
   );
