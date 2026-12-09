@@ -1,3 +1,4 @@
+import i18next from 'i18next';
 import defaultCatalog from './locales/en.json' with { type: 'json' };
 
 /** Every message key, derived from the English catalog so a typo fails `tsc`. */
@@ -10,24 +11,18 @@ export type PluralGroup = GroupOf<MessageKey>;
 type Messages = Readonly<Record<string, string>>;
 export type Params = Record<string, string | number>;
 
-// Null-prototype copy, so a key such as `constructor` can never resolve to an inherited property.
-const messages: Messages = Object.assign(
-  Object.create(null) as Record<string, string>,
-  defaultCatalog
-);
-
-/** Replaces `{name}` tokens in one pass, so a substituted value is never scanned for tokens itself. */
-function interpolate(template: string, params?: Params): string {
-  if (!params) {
-    return template;
-  }
-  return template.replace(/\{(\w+)\}/g, (match, name: string) =>
-    Object.hasOwn(params, name) ? String(params[name]) : match
-  );
-}
+const i18n = i18next.createInstance();
+void i18n.init({
+  lng: 'en',
+  initAsync: false,
+  keySeparator: false,
+  nsSeparator: false,
+  interpolation: { prefix: '{', suffix: '}', escapeValue: false },
+  resources: { en: { translation: defaultCatalog } },
+});
 
 export function t(key: MessageKey, params?: Params): string {
-  return interpolate(Object.hasOwn(messages, key) ? messages[key] : key, params);
+  return params ? i18n.t(key, params) : i18n.t(key);
 }
 
 /**
@@ -72,10 +67,11 @@ export const DOWNLOAD_CLIENT_KEY_PREFIXES = [
 
 /** Copies the catalog entries whose keys start with one of `prefixes`, for the client. */
 export function getClientBundle(prefixes: readonly string[]): Messages {
+  const catalog = i18n.getResourceBundle('en', 'translation') as Messages;
   const bundle: Record<string, string> = {};
-  for (const key of Object.keys(messages)) {
+  for (const key of Object.keys(catalog)) {
     if (prefixes.some((p) => key.startsWith(p))) {
-      bundle[key] = messages[key];
+      bundle[key] = catalog[key];
     }
   }
   return bundle;

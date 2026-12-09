@@ -70,6 +70,7 @@
     "express-rate-limit": "^8.7.5",
     "file-type": "^22.3.0",
     "helmet": "^8.3.0",
+    "i18next": "^27.2.11",
     "jszip": "^3.10.2",
     "multer": "^2.5.0",
     "pino": "^10.4.0",
