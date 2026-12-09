@@ -439,12 +439,43 @@ describe('view text', () => {
     '–',
   ];
 
+  // Walks the markup without HTML-stripping regexes: skips comments, tags, and script/style bodies.
+  function visibleText(html: string): string {
+    const lower = html.toLowerCase();
+    let out = '';
+    let i = 0;
+    while (i < html.length) {
+      if (html[i] !== '<') {
+        out += html[i++];
+        continue;
+      }
+      if (html.startsWith('<!--', i)) {
+        const end = html.indexOf('-->', i + 4);
+        i = end === -1 ? html.length : end + 3;
+      } else {
+        const gt = html.indexOf('>', i + 1);
+        if (gt === -1) {
+          break;
+        }
+        const tag = lower
+          .slice(i + 1, gt)
+          .trim()
+          .split(/[\s/>]/)[0];
+        i = gt + 1;
+        if (tag === 'script' || tag === 'style') {
+          const close = lower.indexOf(`</${tag}`, i);
+          const closeEnd = close === -1 ? -1 : html.indexOf('>', close);
+          i = closeEnd === -1 ? html.length : closeEnd + 1;
+        }
+      }
+      out += ' ';
+    }
+    return out;
+  }
+
   it('has no hardcoded words or punctuation outside the kept names', () => {
     for (const file of VIEW_FILES) {
-      let text = readText(file)
-        .replace(/<script[\s\S]*?<\/script>/gi, ' ')
-        .replace(/<!--[\s\S]*?-->/g, ' ')
-        .replace(/<[^>]*>/g, ' ')
+      let text = visibleText(readText(file))
         .replace(/\{\{[^}]*\}\}/g, ' ')
         .replace(/\b[A-Z][A-Z0-9_]*_PLACEHOLDER\b/g, ' ');
       for (const name of KEPT_AS_IS) {
