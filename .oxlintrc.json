@@ -29,7 +29,7 @@
   "ignorePatterns": ["dist", "node_modules", "static", "*.d.ts"],
   "overrides": [
     {
-      "files": ["client/public/download.js", "client/public/theme.js"],
+      "files": ["client/public/download.js", "client/public/theme.js", "client/public/i18n.js"],
       "rules": {
         "no-var": "off",
         "prefer-template": "off",

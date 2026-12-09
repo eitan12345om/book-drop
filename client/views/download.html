@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en" class="EREADER_CLASS_PLACEHOLDER">
+<html lang="LANG_PLACEHOLDER" dir="DIR_PLACEHOLDER" class="EREADER_CLASS_PLACEHOLDER">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>BookDrop | Send ebooks to your Kobo, Kindle, or Tolino</title>
+    <title>{{t:meta.title}}</title>
 
     <meta name="robots" content="noindex, nofollow" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
@@ -14,6 +14,9 @@
     <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32x32.png" />
     <link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16x16.png" />
     <link rel="manifest" href="/site.webmanifest" />
+    <script type="application/json" id="i18n-data">
+      I18N_BUNDLE_PLACEHOLDER
+    </script>
     <script nonce="NONCE_PLACEHOLDER">
       (function () {
         var stored = null;
@@ -27,6 +30,7 @@
         );
       })();
     </script>
+    <script src="i18n.js" defer></script>
     <script src="theme.js" defer></script>
     <link rel="preload" href="base.css" as="style" />
     <link rel="stylesheet" href="base.css" />
@@ -37,13 +41,13 @@
       <header class="page-header">
         <div>
           <h1>BookDrop</h1>
-          <p>Receive ebooks from your computer</p>
+          <p>{{t:download.subtitle}}</p>
         </div>
         <button
           id="theme-toggle"
           class="btn-theme"
-          aria-label="Switch to dark mode"
-          title="Switch to dark mode"
+          aria-label="{{t:common.theme.switchToDark}}"
+          title="{{t:common.theme.switchToDark}}"
         >
           <svg
             class="icon-moon"
@@ -73,9 +77,9 @@
       </header>
 
       <div class="card" id="key-card">
-        <h2 class="card-title">Your unique key</h2>
+        <h2 class="card-title">{{t:download.key.title}}</h2>
         <div class="key-card-inner">
-          <figure id="qr-figure" aria-label="QR code to open upload page">
+          <figure id="qr-figure" aria-label="{{t:download.key.qrAriaLabel}}">
             <img id="qr-code" alt="" width="160" height="160" />
           </figure>
           <hr class="key-card-divider" aria-hidden="true" />
@@ -84,15 +88,15 @@
               <span
                 class="key-value"
                 id="key-display"
-                aria-label="Generating key"
+                aria-label="{{t:download.key.generating}}"
                 aria-live="polite"
                 >––––</span
               >
               <button
                 class="btn-icon"
                 id="refresh-btn"
-                aria-label="Generate new key"
-                title="Generate new key"
+                aria-label="{{t:download.key.refreshAriaLabel}}"
+                title="{{t:download.key.refreshAriaLabel}}"
                 disabled
               >
                 <svg
@@ -109,52 +113,45 @@
             </div>
             <div class="status-row" id="status-row" role="status" aria-live="polite">
               <span class="dot" id="status-dot" aria-hidden="true"></span>
-              <span id="status-label">Generating key…</span>
+              <span id="status-label">{{t:download.key.generatingEllipsis}}</span>
             </div>
           </div>
         </div>
       </div>
 
       <div class="card hidden" id="download-card">
-        <h2 class="card-title" id="download-card-title">Download</h2>
+        <h2 class="card-title" id="download-card-title">{{t:download.card.title.one}}</h2>
         <div
           class="download-list"
           id="download-list"
           aria-live="polite"
-          aria-label="Files ready to download"
+          aria-label="{{t:download.card.listAriaLabel}}"
         ></div>
       </div>
 
       <p class="error-msg hidden" id="error-msg" role="alert"></p>
 
       <div class="card instructions">
-        <h2 class="card-title">How it works</h2>
-        <p>
-          Scan the QR code with your phone or computer to open the upload page with the key
-          pre-filled, or visit BookDrop and type the key manually. Pick one or more files and press
-          <em>Upload and send</em>. Download links will appear here within seconds.
-        </p>
-        <p>
-          Files are stored temporarily on the server and deleted automatically a few minutes after
-          you close this browser or generate a new key.
-        </p>
+        <h2 class="card-title">{{t:download.howto.title}}</h2>
+        <p>{{h:download.howto.body}}</p>
+        <p>{{t:download.howto.body2}}</p>
       </div>
 
       <footer class="page-footer">
-        <span>Send ebooks from: <a id="page-url" href=""></a></span>
+        <span>{{t:download.footer.sendFrom}} <a id="page-url" href=""></a></span>
         <span
           ><a
             href="https://github.com/eitan12345om/book-drop"
             target="_blank"
             rel="noopener noreferrer"
-            >Source</a
+            >{{t:common.footer.source}}</a
           >
-          · Version VERSION_PLACEHOLDER ·
+          · {{t:common.footer.version}} VERSION_PLACEHOLDER ·
           <a
             href="https://github.com/daniel-j/send2ereader"
             target="_blank"
             rel="noopener noreferrer"
-            >Forked from send2ereader by djazz</a
+            >{{t:common.footer.forkedFrom}}</a
           ></span
         >
       </footer>

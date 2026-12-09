@@ -5,6 +5,7 @@ import fsp from 'fs/promises';
 import os from 'os';
 import path from 'path';
 import JSZip from 'jszip';
+import { formatBytes } from '../src/i18n.js';
 import type express from 'express';
 import {
   isValidKey,
@@ -15,7 +16,6 @@ import {
   doTransliterate,
   deleteFile,
   extractSharedUrl,
-  formatLimit,
   readEpubMetadata,
   writeEpubMetadata,
   fetchGoogleBooksMetadata,
@@ -424,17 +424,17 @@ describe('isValidKey', () => {
   });
 });
 
-describe('formatLimit', () => {
+describe('formatBytes', () => {
   it('shows whole megabytes without a decimal', () => {
-    assert.strictEqual(formatLimit(100 * 1024 * 1024), '100 MB');
+    assert.strictEqual(formatBytes(100 * 1024 * 1024), '100 MB');
   });
 
   it('keeps one decimal place for fractional megabytes', () => {
-    assert.strictEqual(formatLimit(2.5 * 1024 * 1024), '2.5 MB');
+    assert.strictEqual(formatBytes(2.5 * 1024 * 1024), '2.5 MB');
   });
 
   it('falls back to kilobytes below one megabyte', () => {
-    assert.strictEqual(formatLimit(1024), '1 KB');
+    assert.strictEqual(formatBytes(1024), '1 KB');
   });
 });
 
