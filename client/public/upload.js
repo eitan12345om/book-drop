@@ -256,14 +256,12 @@ let currentUploadId = 0;
 // Bumped by every selection change, so a slower pending file check can't overwrite a newer one.
 let handleFilesId = 0;
 
-// Mirrors formatBytes() in src/i18n.ts: units and digits follow the page's language.
+// Mirrors formatBytes() in src/i18n.ts.
 function formatBytes(bytes) {
-  const lang = document.documentElement.lang || undefined;
-  const numbers = (digits) => new Intl.NumberFormat(lang, { maximumFractionDigits: digits });
   if (bytes >= 1024 * 1024) {
-    return `${numbers(1).format(bytes / (1024 * 1024))} ${window.t('common.unit.mb')}`;
+    return `${+(bytes / (1024 * 1024)).toFixed(1)} ${window.t('common.unit.mb')}`;
   }
-  return `${numbers(0).format(Math.ceil(bytes / 1024))} ${window.t('common.unit.kb')}`;
+  return `${Math.ceil(bytes / 1024)} ${window.t('common.unit.kb')}`;
 }
 
 function updateSubmitState() {

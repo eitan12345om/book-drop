@@ -3,18 +3,12 @@ import assert from 'node:assert/strict';
 import fs from 'fs';
 import path from 'path';
 import {
-  DEFAULT_LOCALE,
   DOWNLOAD_CLIENT_KEY_PREFIXES,
-  LOCALES_DIR,
-  SUPPORTED_LOCALES,
   UPLOAD_CLIENT_KEY_PREFIXES,
-  buildClientBundle,
   escapeHtml,
   formatBytes,
   getClientBundle,
-  getLocaleDir,
   renderHtmlTemplate,
-  resolveLocale,
   serializeJsonForHtml,
   t,
   tc,
@@ -29,8 +23,8 @@ const catalog: Record<string, string> = JSON.parse(
 );
 const catalogKeys = Object.keys(catalog);
 
-const PLURAL_SUFFIX = /\.(zero|one|two|few|many|other)$/;
-/** `foo.bar.one` and `foo.bar.other` are one message group, `foo.bar`. */
+const PLURAL_SUFFIX = /\.(one|other)$/;
+/** `foo.bar.one` and `foo.bar.other` are one plural message, `foo.bar`. */
 function groupOf(key: string): string {
   return key.replace(PLURAL_SUFFIX, '');
 }
@@ -104,66 +98,10 @@ describe('t()', () => {
       '“{message}”: boom'
     );
   });
-
-  it('falls back to the default locale for an unknown locale', () => {
-    assert.equal(t('common.yourDevice', undefined, 'xx'), 'your device');
-  });
 });
 
-describe('locale handling', () => {
-  it('resolveLocale accepts only catalogs we ship', () => {
-    assert.equal(resolveLocale('en'), 'en');
-    assert.equal(resolveLocale('xx'), DEFAULT_LOCALE);
-    assert.equal(resolveLocale(undefined), DEFAULT_LOCALE);
-  });
-
-  it('resolveLocale never accepts prototype names', () => {
-    for (const name of ['__proto__', 'constructor', 'toString']) {
-      assert.equal(resolveLocale(name), DEFAULT_LOCALE, name);
-    }
-  });
-
-  it('getLocaleDir returns rtl for right-to-left languages', () => {
-    assert.equal(getLocaleDir('en'), 'ltr');
-    assert.equal(getLocaleDir('ar-EG'), 'rtl');
-    assert.equal(getLocaleDir('he'), 'rtl');
-  });
-
-  it('SUPPORTED_LOCALES lists the catalogs on disk', () => {
-    const onDisk = fs
-      .readdirSync(LOCALES_DIR)
-      .filter((f) => f.endsWith('.json'))
-      .map((f) => f.slice(0, -'.json'.length))
-      .sort();
-    assert.deepEqual([...SUPPORTED_LOCALES].sort(), onDisk);
-  });
-
-  it('every catalog has the same messages as English, plural groups by base name', () => {
-    for (const locale of SUPPORTED_LOCALES) {
-      const messages: Record<string, string> = JSON.parse(
-        fs.readFileSync(path.join(LOCALES_DIR, `${locale}.json`), 'utf8')
-      );
-      const groups = new Set(Object.keys(messages).map(groupOf));
-      for (const group of catalogGroups) {
-        assert.ok(groups.has(group), `${locale} is missing ${group}`);
-      }
-      for (const key of Object.keys(messages)) {
-        assert.ok(catalogGroups.has(groupOf(key)), `${locale} has ${key}, which English does not`);
-      }
-      for (const key of catalogKeys) {
-        if (PLURAL_SUFFIX.test(key) && key.endsWith('.other')) {
-          assert.ok(
-            Object.hasOwn(messages, key),
-            `${locale} is missing the .other form of ${groupOf(key)}`
-          );
-        }
-      }
-    }
-  });
-});
-
-describe('tc() plural groups', () => {
-  it('uses the one form for 1 and the other form otherwise (English)', () => {
+describe('tc() plural messages', () => {
+  it('uses the one form for 1 and the other form otherwise', () => {
     assert.equal(tc('upload.js.toastSent', 1, { device: 'Kobo' }), '1 file sent to Kobo');
     assert.equal(tc('upload.js.toastSent', 3, { device: 'Kobo' }), '3 files sent to Kobo');
   });
@@ -172,32 +110,22 @@ describe('tc() plural groups', () => {
     assert.equal(tc('upload.js.timeHrAgo', 2), '2 hr ago');
   });
 
-  it('falls back to the other form for a rule the catalog does not spell out', () => {
-    // Russian has few/many forms; the catalogs only spell out one/other, so these must
-    // resolve to .other rather than to a missing key.
-    assert.equal(tc('upload.js.toastSent', 2, { device: 'X' }, 'ru'), '2 files sent to X');
-    assert.equal(tc('upload.js.toastSent', 5, { device: 'X' }, 'ru'), '5 files sent to X');
-  });
-
-  it('returns the group name for a key that is not a plural group', () => {
-    assert.equal(tc('nope.missing' as PluralGroup, 1), 'nope.missing');
+  it('returns the missing key for a group that is not in the catalog', () => {
+    assert.equal(tc('nope.missing' as PluralGroup, 1), 'nope.missing.one');
+    assert.equal(tc('nope.missing' as PluralGroup, 2), 'nope.missing.other');
   });
 
   it('does not resolve prototype names as groups', () => {
-    assert.equal(tc('constructor' as PluralGroup, 1), 'constructor');
+    assert.equal(tc('constructor' as PluralGroup, 1), 'constructor.one');
   });
 });
 
 describe('formatBytes()', () => {
-  it('formats megabytes and kilobytes in English', () => {
+  it('formats megabytes and kilobytes', () => {
     assert.equal(formatBytes(100 * MB), '100 MB');
     assert.equal(formatBytes(2.5 * MB), '2.5 MB');
     assert.equal(formatBytes(1024), '1 KB');
     assert.equal(formatBytes(1500), '2 KB');
-  });
-
-  it('uses the locale decimal separator', () => {
-    assert.equal(formatBytes(2.5 * MB, 'de'), '2,5 MB');
   });
 });
 
@@ -218,7 +146,7 @@ describe('renderHtmlTemplate()', () => {
   });
 
   it('escapes text values supplied by the caller', () => {
-    const out = renderHtmlTemplate('<p>X_PLACEHOLDER</p>', 'en', {
+    const out = renderHtmlTemplate('<p>X_PLACEHOLDER</p>', {
       text: { X_PLACEHOLDER: '<b>"hi" & \'bye\'</b>' },
     });
     assert.equal(out, '<p>&lt;b&gt;&quot;hi&quot; &amp; &#39;bye&#39;&lt;/b&gt;</p>');
@@ -226,7 +154,7 @@ describe('renderHtmlTemplate()', () => {
 
   it('inserts raw values verbatim', () => {
     assert.equal(
-      renderHtmlTemplate('<script nonce="NONCE_PLACEHOLDER">', 'en', {
+      renderHtmlTemplate('<script nonce="NONCE_PLACEHOLDER">', {
         raw: { NONCE_PLACEHOLDER: 'abc' },
       }),
       '<script nonce="abc">'
@@ -234,7 +162,7 @@ describe('renderHtmlTemplate()', () => {
   });
 
   it('is a single pass: a value containing a token is not rescanned', () => {
-    const out = renderHtmlTemplate('A_PLACEHOLDER', 'en', {
+    const out = renderHtmlTemplate('A_PLACEHOLDER', {
       text: { A_PLACEHOLDER: '{{t:meta.title}} B_PLACEHOLDER', B_PLACEHOLDER: 'injected' },
     });
     assert.equal(out, '{{t:meta.title}} B_PLACEHOLDER');
@@ -265,7 +193,7 @@ describe('escapeHtml() and serializeJsonForHtml()', () => {
 
 describe('client bundles', () => {
   it('include only keys with the page prefixes', () => {
-    const bundle = getClientBundle('en', UPLOAD_CLIENT_KEY_PREFIXES);
+    const bundle = getClientBundle(UPLOAD_CLIENT_KEY_PREFIXES);
     for (const key of Object.keys(bundle)) {
       assert.ok(
         UPLOAD_CLIENT_KEY_PREFIXES.some((p) => key.startsWith(p)),
@@ -275,27 +203,11 @@ describe('client bundles', () => {
     assert.ok(Object.hasOwn(bundle, 'upload.js.queueQueued'));
   });
 
-  it('carry every plural form the page can use', () => {
-    const bundle = getClientBundle('en', DOWNLOAD_CLIENT_KEY_PREFIXES);
+  it('carry both plural forms the page can use', () => {
+    const bundle = getClientBundle(DOWNLOAD_CLIENT_KEY_PREFIXES);
     assert.ok(Object.hasOwn(bundle, 'download.js.readyToDownload.one'));
     assert.ok(Object.hasOwn(bundle, 'download.js.readyToDownload.other'));
     assert.ok(Object.hasOwn(bundle, 'download.card.title.one'));
-  });
-
-  it('include plural forms from the active catalog that are absent from English', () => {
-    const active = {
-      'upload.js.toastSent.one': '{count} файл отправлен на {device}',
-      'upload.js.toastSent.few': '{count} файла отправлены на {device}',
-      'upload.js.toastSent.many': '{count} файлов отправлены на {device}',
-      'upload.js.toastSent.other': '{count} файлов отправлены на {device}',
-      'server.error.internal': 'should be excluded by prefix',
-    };
-    const bundle = buildClientBundle(active, catalog, UPLOAD_CLIENT_KEY_PREFIXES);
-    assert.equal(bundle['upload.js.toastSent.few'], active['upload.js.toastSent.few']);
-    assert.equal(bundle['upload.js.toastSent.many'], active['upload.js.toastSent.many']);
-    assert.equal(bundle['upload.js.toastSent.one'], active['upload.js.toastSent.one']);
-    assert.equal(bundle['upload.js.queueQueued'], catalog['upload.js.queueQueued']);
-    assert.equal(Object.hasOwn(bundle, 'server.error.internal'), false);
   });
 });
 
@@ -306,14 +218,9 @@ describe('catalog content', () => {
   const TAG = /<\/?([a-zA-Z][a-zA-Z0-9]*)\b[^>]*>/g;
 
   it('only uses allowed tags in messages that contain markup', () => {
-    for (const locale of SUPPORTED_LOCALES) {
-      const messages: Record<string, string> = JSON.parse(
-        fs.readFileSync(path.join(LOCALES_DIR, `${locale}.json`), 'utf8')
-      );
-      for (const [key, value] of Object.entries(messages)) {
-        for (const match of value.matchAll(TAG)) {
-          assert.ok(ALLOWED_TAGS.has(match[1]), `${locale}:${key} uses <${match[1]}>`);
-        }
+    for (const [key, value] of Object.entries(catalog)) {
+      for (const match of value.matchAll(TAG)) {
+        assert.ok(ALLOWED_TAGS.has(match[1]), `${key} uses <${match[1]}>`);
       }
     }
   });
@@ -338,12 +245,12 @@ describe('catalog content', () => {
   it('every literal key in code names a real key or group, or is a dynamic prefix', () => {
     const allowed = new Set([...catalogKeys, ...catalogGroups]);
     for (const file of [...SOURCE_FILES, ...VIEW_FILES]) {
+      // src/i18n.ts lists bundle prefixes, which are not keys.
+      if (file === path.join('src', 'i18n.ts')) {
+        continue;
+      }
       for (const key of literalKeys(readText(file))) {
         if (allowed.has(key)) {
-          continue;
-        }
-        // Bare prefixes are only allowed where the bundle prefixes are declared.
-        if (file === path.join('src', 'i18n.ts')) {
           continue;
         }
         assert.ok(DYNAMIC_KEY_PREFIXES.includes(key), `${file} refers to unknown key ${key}`);
@@ -403,11 +310,7 @@ describe('catalog content', () => {
 
 describe('template placeholders', () => {
   it('every *_PLACEHOLDER in a view is supplied by the server', () => {
-    const serverSource = [
-      ...listFiles('src', ['.ts']).filter((f) => !f.startsWith(path.join('src', 'locales'))),
-    ]
-      .map(readText)
-      .join('\n');
+    const serverSource = listFiles('src', ['.ts']).map(readText).join('\n');
     for (const file of VIEW_FILES) {
       const names = new Set(readText(file).match(/\b[A-Z][A-Z0-9_]*_PLACEHOLDER\b/g) ?? []);
       for (const name of names) {

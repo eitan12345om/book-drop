@@ -29,7 +29,6 @@ import { isValidKey, clientIp, clientNetwork, detectEreader } from '../utils.js'
 import {
   makeRequireKey,
   makeRequireMatchingAgent,
-  localeFor,
   makeLimiter,
   requireXhr,
 } from '../middleware.js';
@@ -53,7 +52,7 @@ export function makeKeysRouter(
   router.post('/generate', requireXhr, generateLimiter, async (req, res) => {
     if (keys.size >= MAX_ACTIVE_KEYS) {
       logger.warn({ activeKeys: keys.size }, 'Key rejected: server busy');
-      res.status(503).send(t('server.error.serverBusy', undefined, localeFor(req)));
+      res.status(503).send(t('server.error.serverBusy'));
       return;
     }
     const ip = clientIp(req);
@@ -61,14 +60,14 @@ export function makeKeysRouter(
     const keysForIp = [...keys.values()].filter((k) => k.network === network).length;
     if (keysForIp >= MAX_KEYS_PER_IP) {
       logger.warn({ ip, network, keysForIp }, 'Key rejected: per-IP limit reached');
-      res.status(429).send(t('server.error.tooManyActiveSessions', undefined, localeFor(req)));
+      res.status(429).send(t('server.error.tooManyActiveSessions'));
       return;
     }
     const agent = req.get('user-agent') ?? '';
     const key = generateUniqueKey(keys);
     if (!key) {
       logger.warn('Key rejected: could not generate unique key');
-      res.status(503).send(t('server.error.serverBusy', undefined, localeFor(req)));
+      res.status(503).send(t('server.error.serverBusy'));
       return;
     }
 
@@ -202,18 +201,18 @@ export function makeKeysRouter(
   router.delete('/file/:key/:filename', requireXhr, deleteLimiter, (req, res) => {
     const key = (req.params.key as string).toUpperCase();
     if (!isValidKey(key)) {
-      res.status(400).send(t('server.error.invalidKeyFormat', undefined, localeFor(req)));
+      res.status(400).send(t('server.error.invalidKeyFormat'));
       return;
     }
     const info = keys.get(key);
     if (!info) {
-      res.status(404).send(t('server.error.unknownKey', undefined, localeFor(req)));
+      res.status(404).send(t('server.error.unknownKey'));
       return;
     }
     const filename = req.params.filename as string;
     const idx = info.files.findIndex((f) => f.name === filename);
     if (idx === -1) {
-      res.status(404).send(t('server.error.fileNotFound', undefined, localeFor(req)));
+      res.status(404).send(t('server.error.fileNotFound'));
       return;
     }
     const fileEntry = info.files[idx];
@@ -235,12 +234,12 @@ export function makeKeysRouter(
   router.delete('/file/:key', requireXhr, deleteLimiter, (req, res) => {
     const key = (req.params.key as string).toUpperCase();
     if (!isValidKey(key)) {
-      res.status(400).send(t('server.error.invalidKeyFormat', undefined, localeFor(req)));
+      res.status(400).send(t('server.error.invalidKeyFormat'));
       return;
     }
     const info = keys.get(key);
     if (!info) {
-      res.status(400).send(t('server.error.unknownKeyWithValue', { key }, localeFor(req)));
+      res.status(400).send(t('server.error.unknownKeyWithValue', { key }));
       return;
     }
     clearFiles(info);

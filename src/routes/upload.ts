@@ -48,14 +48,14 @@ import {
   ALLOWED_EXTENSIONS,
 } from '../utils.js';
 import type { Ereader } from '../utils.js';
-import { localeFor, makeLimiter, requireXhr } from '../middleware.js';
+import { makeLimiter, requireXhr } from '../middleware.js';
 import { formatBytes, t, tc } from '../i18n.js';
 
 /** A file the upload filter turned away. Its message is already translated, so it is safe to show. */
 class UploadRejectedError extends Error {}
 
-function fileTooLargeMessage(locale: string): string {
-  return t('common.fileTooLarge', { limit: formatBytes(MAX_FILE_SIZE, locale) }, locale);
+function fileTooLargeMessage(): string {
+  return t('common.fileTooLarge', { limit: formatBytes(MAX_FILE_SIZE) });
 }
 
 async function detectMimetype(
@@ -160,8 +160,7 @@ async function runConversion(
   mimetype: string,
   converter: EpubConversion | null,
   options: ConversionOptions,
-  key: string,
-  locale: string
+  key: string
 ): Promise<{ convertedPath: string; conversionTool: string | null; filename: string }> {
   if (converter === 'Kindle') {
     const useKindlegen = KINDLE_CONVERTER === 'kindlegen';
@@ -169,8 +168,7 @@ async function runConversion(
     const newFilename = filename.replace(/\.kepub\.epub$/i, '.epub').replace(/\.epub$/i, '.mobi');
     logger.info({ key, tool: conversionTool, mimetype }, 'Conversion started');
     const convertedPath = await (useKindlegen ? convertWithKindlegen : convertWithKindling)(
-      filePath,
-      locale
+      filePath
     );
     logger.info({ key, tool: conversionTool }, 'Conversion succeeded');
     return { convertedPath, conversionTool, filename: newFilename };
@@ -181,14 +179,14 @@ async function runConversion(
       .replace(/\.kepub\.epub$/i, '.epub')
       .replace(/\.epub$/i, '.kepub.epub');
     logger.info({ key, tool: conversionTool, mimetype }, 'Conversion started');
-    const convertedPath = await convertWithKepubify(filePath, locale);
+    const convertedPath = await convertWithKepubify(filePath);
     logger.info({ key, tool: conversionTool }, 'Conversion succeeded');
     return { convertedPath, conversionTool, filename: newFilename };
   }
   if (mimetype === 'application/pdf' && options.pdfcropmargins) {
     const conversionTool = 'pdfCropMargins';
     logger.info({ key, tool: conversionTool, mimetype }, 'Conversion started');
-    const convertedPath = await convertWithPdfCropMargins(filePath, locale);
+    const convertedPath = await convertWithPdfCropMargins(filePath);
     logger.info({ key, tool: conversionTool }, 'Conversion succeeded');
     return { convertedPath, conversionTool, filename };
   }
@@ -203,7 +201,7 @@ export function makeUploadRouter(
 
   const uploadLimiter = makeLimiter(UPLOAD_RATE_LIMIT_MAX, {
     message: (req: express.Request) => ({
-      error: t('server.error.tooManyUploads', undefined, localeFor(req)),
+      error: t('server.error.tooManyUploads'),
     }),
   });
 
@@ -216,15 +214,14 @@ export function makeUploadRouter(
   });
 
   const fileFilter: multer.Options['fileFilter'] = (req, file, cb) => {
-    const locale = localeFor(req);
     file.originalname = sanitize(Buffer.from(file.originalname, 'latin1').toString('utf8'));
     const key = ((req.body?.key as string) ?? '').toUpperCase();
     if (!isValidKey(key)) {
-      cb(new UploadRejectedError(t('server.error.invalidKeyFormat', undefined, locale)));
+      cb(new UploadRejectedError(t('server.error.invalidKeyFormat')));
       return;
     }
     if (!keys.has(key)) {
-      cb(new UploadRejectedError(t('server.error.unknownKeyWithValue', { key }, locale)));
+      cb(new UploadRejectedError(t('server.error.unknownKeyWithValue', { key })));
       return;
     }
     const ext = path.extname(file.originalname.toLowerCase()).substring(1);
@@ -233,9 +230,7 @@ export function makeUploadRouter(
       !ALLOWED_EXTENSIONS.has(ext)
     ) {
       cb(
-        new UploadRejectedError(
-          t('server.error.invalidFileType', { mimetype: file.mimetype, ext }, locale)
-        )
+        new UploadRejectedError(t('server.error.invalidFileType', { mimetype: file.mimetype, ext }))
       );
       return;
     }
@@ -250,7 +245,6 @@ export function makeUploadRouter(
 
   router.post('/upload', requireXhr, uploadLimiter, (req, res) => {
     upload.single('file')(req, res, async (err) => {
-      const locale = localeFor(req);
       if (err) {
         // LIMIT_FILE_SIZE leaves a partial file on disk.
         if (req.file) {
@@ -258,30 +252,30 @@ export function makeUploadRouter(
         }
         logger.warn({ err }, 'Upload rejected');
         if (err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE') {
-          res.status(413).json({ error: fileTooLargeMessage(locale) });
+          res.status(413).json({ error: fileTooLargeMessage() });
         } else if (err instanceof UploadRejectedError) {
           res.status(400).json({ error: err.message });
         } else if (err instanceof multer.MulterError) {
-          res.status(400).json({ error: t('server.error.badUpload', undefined, locale) });
+          res.status(400).json({ error: t('server.error.badUpload') });
         } else {
           // Anything else comes from the disk; its raw message can name server paths.
           const ref = newErrorRef();
           logger.error({ err, ref }, 'Upload failed while receiving file');
-          res.status(500).json({ error: t('server.error.internal', undefined, locale), ref });
+          res.status(500).json({ error: t('server.error.internal'), ref });
         }
         return;
       }
 
       const key = ((req.body?.key as string) ?? '').toUpperCase();
       if (!isValidKey(key)) {
-        res.status(400).json({ error: t('server.error.invalidKeyFormat', undefined, locale) });
+        res.status(400).json({ error: t('server.error.invalidKeyFormat') });
         if (req.file) {
           deleteFile(req.file.path);
         }
         return;
       }
       if (!keys.has(key)) {
-        res.status(400).json({ error: t('server.error.unknownKeyWithValue', { key }, locale) });
+        res.status(400).json({ error: t('server.error.unknownKeyWithValue', { key }) });
         if (req.file) {
           deleteFile(req.file.path);
         }
@@ -295,21 +289,21 @@ export function makeUploadRouter(
       const rawUrl = ((req.body?.url as string) ?? '').trim();
       if (rawUrl) {
         if (rawUrl.length > 2048) {
-          res.status(400).json({ error: t('server.error.urlTooLong', undefined, locale) });
+          res.status(400).json({ error: t('server.error.urlTooLong') });
           if (req.file) {
             deleteFile(req.file.path);
           }
           return;
         }
         if (!isValidUrl(rawUrl)) {
-          res.status(400).json({ error: t('server.error.invalidUrl', undefined, locale) });
+          res.status(400).json({ error: t('server.error.invalidUrl') });
           if (req.file) {
             deleteFile(req.file.path);
           }
           return;
         }
         if (info.urls.length >= MAX_URLS_PER_KEY) {
-          res.status(400).json({ error: t('server.error.urlLimitReached', undefined, locale) });
+          res.status(400).json({ error: t('server.error.urlLimitReached') });
           if (req.file) {
             deleteFile(req.file.path);
           }
@@ -323,13 +317,13 @@ export function makeUploadRouter(
       }
 
       if (!req.file && !submittedUrl) {
-        res.status(400).json({ error: t('server.error.noFileOrUrl', undefined, locale) });
+        res.status(400).json({ error: t('server.error.noFileOrUrl') });
         return;
       }
 
       if (req.file) {
         if (req.file.size === 0) {
-          res.status(400).json({ error: t('server.error.emptyFile', undefined, locale) });
+          res.status(400).json({ error: t('server.error.emptyFile') });
           deleteFile(req.file.path);
           return;
         }
@@ -346,7 +340,7 @@ export function makeUploadRouter(
               { key, mimetype, detectedMime, size: req.file.size, missingEntry },
               'Upload rejected: invalid EPUB'
             );
-            res.status(422).json({ error: invalidEpubMessage(req.file.originalname, locale) });
+            res.status(422).json({ error: invalidEpubMessage(req.file.originalname) });
             deleteFile(req.file.path);
             return;
           }
@@ -356,11 +350,10 @@ export function makeUploadRouter(
           const ext = path.extname(req.file.originalname).substring(1);
           logger.warn({ key, mimetype, ext }, 'Upload rejected: unsupported type');
           res.status(400).json({
-            error: t(
-              'server.error.unsupportedFileType',
-              { filename: req.file.originalname, mimetype: detectedMime ?? mimetype },
-              locale
-            ),
+            error: t('server.error.unsupportedFileType', {
+              filename: req.file.originalname,
+              mimetype: detectedMime ?? mimetype,
+            }),
           });
           deleteFile(req.file.path);
           return;
@@ -387,16 +380,10 @@ export function makeUploadRouter(
           const option = t(
             converter === 'Kindle'
               ? 'upload.options.kindlegen.label'
-              : 'upload.options.kepubify.label',
-            undefined,
-            locale
+              : 'upload.options.kepubify.label'
           );
           res.status(422).json({
-            error: t(
-              'server.error.tooLargeToConvert',
-              { filename: req.file.originalname, option },
-              locale
-            ),
+            error: t('server.error.tooLargeToConvert', { filename: req.file.originalname, option }),
           });
           deleteFile(req.file.path);
           return;
@@ -405,12 +392,9 @@ export function makeUploadRouter(
         // No await between this check and reserving the slot below.
         if (info.files.length + info.pendingUploads >= MAX_FILES_PER_KEY) {
           res.status(400).json({
-            error: tc(
-              'server.error.fileLimitReached',
-              MAX_FILES_PER_KEY,
-              { max: MAX_FILES_PER_KEY },
-              locale
-            ),
+            error: tc('server.error.fileLimitReached', MAX_FILES_PER_KEY, {
+              max: MAX_FILES_PER_KEY,
+            }),
           });
           deleteFile(req.file.path);
           return;
@@ -450,8 +434,7 @@ export function makeUploadRouter(
               mimetype,
               converter,
               conversionOptions,
-              key,
-              locale
+              key
             ));
           } catch (convErr) {
             const ref = newErrorRef();
@@ -461,7 +444,7 @@ export function makeUploadRouter(
               error:
                 convErr instanceof ConversionError
                   ? convErr.userMessage
-                  : t('server.error.conversionFailed', undefined, locale),
+                  : t('server.error.conversionFailed'),
               ref,
             });
             return;
@@ -471,9 +454,7 @@ export function makeUploadRouter(
           if (convertedSize > MAX_FILE_SIZE) {
             deleteFile(convertedPath);
             logger.warn({ key, convertedSize }, 'Upload rejected: converted file too large');
-            res
-              .status(413)
-              .json({ error: t('server.error.convertedFileTooLarge', undefined, locale) });
+            res.status(413).json({ error: t('server.error.convertedFileTooLarge') });
             return;
           }
 
@@ -483,9 +464,7 @@ export function makeUploadRouter(
               { key, convertedSize, diskUsage: getEffectiveDiskUsage() },
               'Upload rejected: disk limit reached'
             );
-            res
-              .status(507)
-              .json({ error: t('server.error.insufficientStorage', undefined, locale) });
+            res.status(507).json({ error: t('server.error.insufficientStorage') });
             return;
           }
 
@@ -493,7 +472,7 @@ export function makeUploadRouter(
             deleteFile(convertedPath);
             logger.warn({ key }, 'Upload discarded: session ended during processing');
             res.status(410).json({
-              error: t('server.error.sessionEnded', undefined, locale),
+              error: t('server.error.sessionEnded'),
             });
             return;
           }
@@ -524,7 +503,7 @@ export function makeUploadRouter(
           notifySSE(key, info);
 
           res.json({
-            device: device ?? t('common.yourDevice', undefined, locale),
+            device: device ?? t('common.yourDevice'),
             filename: finalName,
             conversionTool,
             url: submittedUrl,

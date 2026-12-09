@@ -3,7 +3,7 @@ import { spawn } from 'child_process';
 import { basename, dirname, extname, join } from 'path';
 import { logger } from './logger.js';
 import { readZipEntries } from './utils.js';
-import { DEFAULT_LOCALE, t } from './i18n.js';
+import { t } from './i18n.js';
 import type { MessageKey } from './i18n.js';
 
 const KINDLEGEN_TIMEOUT_MS = 100_000;
@@ -105,14 +105,14 @@ const KINDLEGEN_ERROR_MESSAGES: Record<string, MessageKey> = {
 };
 
 // Matches KindleGen's `Error(<module>):E<code>: <reason>[ Aborting.]` line.
-function kindlegenErrorReason(output: string, locale: string): string | null {
+function kindlegenErrorReason(output: string): string | null {
   const m = output.match(/^Error\([^)]*\):(E\d+):\s*(.+?)(?:\s*Aborting\.)?\s*$/m);
   if (!m) {
     return null;
   }
   const [, code, reason] = m;
   const known = KINDLEGEN_ERROR_MESSAGES[code];
-  return known ? t(known, undefined, locale) : reason;
+  return known ? t(known) : reason;
 }
 
 function sanitizeOutput(message: string, ...replacements: [string, string][]): string {
@@ -146,27 +146,20 @@ const PDF_FAILURES: Failures = {
   otherwise: 'server.converter.pdfFailed',
 };
 
-export function failureMessage(
-  { known, otherwise }: Failures,
-  output: string,
-  locale: string = DEFAULT_LOCALE
-): string {
-  const params = { option: t('upload.options.pdfcropmargins.label', undefined, locale) };
+export function failureMessage({ known, otherwise }: Failures, output: string): string {
+  const params = { option: t('upload.options.pdfcropmargins.label') };
   // choom and prlimit report a converter they can't run as a failure of their own.
   if (/^\S+ spawn error:|failed to execute/.test(output)) {
-    return t('server.converter.serverError', undefined, locale);
+    return t('server.converter.serverError');
   }
   if (/^\S+ (timed out after|was killed by) /.test(output)) {
-    return t(otherwise, params, locale);
+    return t(otherwise, params);
   }
   const key = known.find(([pattern]) => pattern.test(output))?.[1] ?? otherwise;
-  return t(key, params, locale);
+  return t(key, params);
 }
 
-export async function convertWithKindlegen(
-  inputPath: string,
-  locale: string = DEFAULT_LOCALE
-): Promise<string> {
+export async function convertWithKindlegen(inputPath: string): Promise<string> {
   const outPath = inputPath.replace(/\.epub$/i, '.mobi');
   const mobi8Path = inputPath.replace(/\.epub$/i, '.mobi8');
   try {
@@ -188,12 +181,12 @@ export async function convertWithKindlegen(
       [basename(inputPath), 'infile.epub'],
       [basename(outPath), 'outfile.mobi']
     );
-    const reason = kindlegenErrorReason(msg, locale);
+    const reason = kindlegenErrorReason(msg);
     throw new ConversionError(
       msg,
       reason
-        ? t('server.converter.kindlegenReason', { reason }, locale)
-        : failureMessage(EPUB_FAILURES, msg, locale),
+        ? t('server.converter.kindlegenReason', { reason })
+        : failureMessage(EPUB_FAILURES, msg),
       { cause: err }
     );
   } finally {
@@ -217,10 +210,7 @@ async function declaredUnpackedSize(zipPath: string): Promise<number> {
 
 // kindling unpacks the book into a folder beside its input and leaves it there if it fails
 // or is killed, so it runs in a scratch folder that is removed whatever the outcome.
-export async function convertWithKindling(
-  inputPath: string,
-  locale: string = DEFAULT_LOCALE
-): Promise<string> {
+export async function convertWithKindling(inputPath: string): Promise<string> {
   const outPath = join(dirname(inputPath), `${basename(inputPath, extname(inputPath))}.mobi`);
   let workDir: string | undefined;
   let moved = false;
@@ -228,7 +218,7 @@ export async function convertWithKindling(
     if ((await declaredUnpackedSize(inputPath)) > KINDLING_MAX_UNPACKED_BYTES) {
       throw new ConversionError(
         'EPUB declares more than the unpacked size limit',
-        t('server.converter.kindlingTooLarge', undefined, locale)
+        t('server.converter.kindlingTooLarge')
       );
     }
     workDir = await fs.mkdtemp(join(dirname(inputPath), KINDLING_WORK_DIR_PREFIX));
@@ -262,7 +252,7 @@ export async function convertWithKindling(
       throw err;
     }
     const msg = (err as Error).message;
-    throw new ConversionError(msg, failureMessage(EPUB_FAILURES, msg, locale), { cause: err });
+    throw new ConversionError(msg, failureMessage(EPUB_FAILURES, msg), { cause: err });
   } finally {
     if (!moved) {
       await deleteFile(inputPath);
@@ -273,10 +263,7 @@ export async function convertWithKindling(
   }
 }
 
-export async function convertWithKepubify(
-  inputPath: string,
-  locale: string = DEFAULT_LOCALE
-): Promise<string> {
+export async function convertWithKepubify(inputPath: string): Promise<string> {
   const outPath = inputPath.replace(/\.epub$/i, '.kepub.epub');
   try {
     await spawnProcess(
@@ -292,16 +279,13 @@ export async function convertWithKepubify(
       [basename(inputPath), 'infile.epub'],
       [basename(outPath), 'outfile.kepub.epub']
     );
-    throw new ConversionError(msg, failureMessage(EPUB_FAILURES, msg, locale), { cause: err });
+    throw new ConversionError(msg, failureMessage(EPUB_FAILURES, msg), { cause: err });
   } finally {
     await deleteFile(inputPath);
   }
 }
 
-export async function convertWithPdfCropMargins(
-  inputPath: string,
-  locale: string = DEFAULT_LOCALE
-): Promise<string> {
+export async function convertWithPdfCropMargins(inputPath: string): Promise<string> {
   const dir = dirname(inputPath);
   const base = basename(inputPath, '.pdf');
   const outPath = join(dir, `${base}_cropped.pdf`);
@@ -319,7 +303,7 @@ export async function convertWithPdfCropMargins(
       [basename(inputPath), 'infile.pdf'],
       [basename(outPath), 'outfile.pdf']
     );
-    throw new ConversionError(msg, failureMessage(PDF_FAILURES, msg, locale), { cause: err });
+    throw new ConversionError(msg, failureMessage(PDF_FAILURES, msg), { cause: err });
   } finally {
     await deleteFile(inputPath);
   }

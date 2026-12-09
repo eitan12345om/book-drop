@@ -30,22 +30,9 @@
     return interpolate(template, params);
   };
 
-  // Intl.PluralRules is missing on old e-reader engines; they get the English rule.
-  function pluralCategory(count) {
-    if (typeof Intl !== 'undefined' && typeof Intl.PluralRules === 'function') {
-      try {
-        var lang = document.documentElement.getAttribute('lang') || 'en';
-        return new Intl.PluralRules(lang).select(count);
-      } catch (_) {}
-    }
-    return count === 1 ? 'one' : 'other';
-  }
-
-  // Plural-aware lookup, mirroring tc() in src/i18n.ts: `group.<category>`, then `group.other`.
+  // Plural message: `group.one` when count is 1, otherwise `group.other`, as in tc() in
+  // src/i18n.ts. `{count}` is always available to the template.
   window.tc = function (group, count, params) {
-    var exact = group + '.' + pluralCategory(count);
-    var other = group + '.other';
-    var resolved = has(messages, exact) ? exact : has(messages, other) ? other : group;
     var merged = {};
     var k;
     if (params) {
@@ -56,6 +43,6 @@
       }
     }
     merged.count = count;
-    return interpolate(has(messages, resolved) ? messages[resolved] : resolved, merged);
+    return window.t(group + (count === 1 ? '.one' : '.other'), merged);
   };
 })();

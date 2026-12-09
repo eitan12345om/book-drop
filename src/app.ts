@@ -10,7 +10,7 @@ import { BOOKDROP_VERSION, DISABLE_HSTS, MAX_FILE_SIZE } from './config.js';
 import { logger } from './logger.js';
 import type { KeyInfo } from './types.js';
 import { isEreaderAgent, extractSharedUrl, newErrorRef } from './utils.js';
-import { localeFor, serveHtml, makeNotifySSE } from './middleware.js';
+import { serveHtml, makeNotifySSE } from './middleware.js';
 import {
   DOWNLOAD_CLIENT_KEY_PREFIXES,
   UPLOAD_CLIENT_KEY_PREFIXES,
@@ -37,13 +37,10 @@ export function createApp(options?: { staticDir?: string; viewsDir?: string }) {
 
   // The download page is also served to e-readers at /receive, so both routes share this.
   const downloadPage = (req: express.Request, ereaderClass: string) => ({
-    locale: localeFor(req),
     nonce: nonceFor(req),
     text: { EREADER_CLASS_PLACEHOLDER: ereaderClass, VERSION_PLACEHOLDER: BOOKDROP_VERSION },
     raw: {
-      I18N_BUNDLE_PLACEHOLDER: serializeJsonForHtml(
-        getClientBundle(localeFor(req), DOWNLOAD_CLIENT_KEY_PREFIXES)
-      ),
+      I18N_BUNDLE_PLACEHOLDER: serializeJsonForHtml(getClientBundle(DOWNLOAD_CLIENT_KEY_PREFIXES)),
     },
   });
 
@@ -98,10 +95,7 @@ export function createApp(options?: { staticDir?: string; viewsDir?: string }) {
 
   app.use((req, res, next) => {
     if (!DISABLE_HSTS && !req.secure) {
-      res
-        .status(400)
-        .type('text')
-        .send(t('server.error.hstsRequired', undefined, localeFor(req)));
+      res.status(400).type('text').send(t('server.error.hstsRequired'));
 
       return;
     }
@@ -156,41 +150,35 @@ export function createApp(options?: { staticDir?: string; viewsDir?: string }) {
       void serveHtml(VIEWS_DIR, 'download.html', res, next, downloadPage(req, 'ereader'));
       return;
     }
-    const locale = localeFor(req);
     void serveHtml(VIEWS_DIR, 'upload.html', res, next, {
-      locale,
       nonce: nonceFor(req),
       text: {
         MAX_FILE_SIZE_PLACEHOLDER: String(MAX_FILE_SIZE),
-        MAX_FILE_SIZE_LIMIT_TEXT_PLACEHOLDER: t(
-          'upload.dropzone.limit',
-          { limit: formatBytes(MAX_FILE_SIZE, locale) },
-          locale
-        ),
+        MAX_FILE_SIZE_LIMIT_TEXT_PLACEHOLDER: t('upload.dropzone.limit', {
+          limit: formatBytes(MAX_FILE_SIZE),
+        }),
         VERSION_PLACEHOLDER: BOOKDROP_VERSION,
       },
       raw: {
-        I18N_BUNDLE_PLACEHOLDER: serializeJsonForHtml(
-          getClientBundle(locale, UPLOAD_CLIENT_KEY_PREFIXES)
-        ),
+        I18N_BUNDLE_PLACEHOLDER: serializeJsonForHtml(getClientBundle(UPLOAD_CLIENT_KEY_PREFIXES)),
       },
     });
   });
 
   app.use((req: express.Request, res: express.Response) => {
-    res.status(404).json({ error: t('server.error.notFound', undefined, localeFor(req)) });
+    res.status(404).json({ error: t('server.error.notFound') });
   });
 
   app.use(
     (err: unknown, req: express.Request, res: express.Response, _next: express.NextFunction) => {
       if (err instanceof URIError) {
-        res.status(400).json({ error: t('server.error.badRequest', undefined, localeFor(req)) });
+        res.status(400).json({ error: t('server.error.badRequest') });
         return;
       }
       const ref = newErrorRef();
       logger.error({ err, ref }, 'Unhandled error');
       if (!res.headersSent) {
-        res.status(500).json({ error: t('server.error.internal', undefined, localeFor(req)), ref });
+        res.status(500).json({ error: t('server.error.internal'), ref });
       }
     }
   );

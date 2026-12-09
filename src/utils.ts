@@ -203,8 +203,8 @@ export async function firstMissingZipEntry(filePath: string): Promise<string | n
   }
 }
 
-export function invalidEpubMessage(filename: string, locale?: string): string {
-  return t('common.invalidEpub', { name: filename }, locale);
+export function invalidEpubMessage(filename: string): string {
+  return t('common.invalidEpub', { name: filename });
 }
 
 export type Ereader = 'Kobo' | 'Kindle' | 'Tolino';

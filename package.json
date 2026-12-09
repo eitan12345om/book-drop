@@ -31,7 +31,7 @@
     "start": "node --env-file=.env dist/server.js",
     "dev": "concurrently \"sass --watch client/scss/base.scss:client/public/base.css client/scss/upload.scss:client/public/upload.css client/scss/download.scss:client/public/download.css\" \"tsx watch --env-file=.env src/server.ts\"",
     "build:css": "sass client/scss/base.scss:client/public/base.css client/scss/upload.scss:client/public/upload.css client/scss/download.scss:client/public/download.css --style=compressed --no-source-map",
-    "build": "pnpm build:css && tsc && mkdir -p dist/locales && cp -R src/locales/. dist/locales/",
+    "build": "pnpm build:css && tsc",
     "typecheck": "tsc --noEmit",
     "lint": "oxlint src tests scripts client/public",
     "lint:fix": "oxlint --fix src tests scripts client/public",
