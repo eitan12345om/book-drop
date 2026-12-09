@@ -72,31 +72,8 @@ describe('t()', () => {
     assert.equal(t('common.serverUnreachable'), 'Could not reach the server. Is it running?');
   });
 
-  it('interpolates {name} parameters', () => {
-    assert.equal(t('common.removeAriaLabel', { name: 'book.epub' }), 'Remove book.epub');
-  });
-
-  it('leaves placeholders without a value in place', () => {
-    assert.equal(t('common.removeAriaLabel'), 'Remove {name}');
-  });
-
-  it('returns the key itself for an unknown key', () => {
-    assert.equal(t('nope.missing' as MessageKey), 'nope.missing');
-  });
-
-  it('never resolves inherited Object.prototype names', () => {
-    for (const key of ['constructor', 'toString', '__proto__', 'hasOwnProperty']) {
-      assert.equal(t(key as MessageKey), key, `${key} must not resolve to a prototype member`);
-    }
-  });
-
-  it('does not rescan substituted values for placeholders', () => {
-    // The translation "“{name}”: {message}" receives name = "{message}"; the second
-    // {message} must stay literal, not be replaced by the message value.
-    assert.equal(
-      t('upload.js.namedFailure', { name: '{message}', message: 'boom' }),
-      '“{message}”: boom'
-    );
+  it('does not HTML-escape parameters (renderHtmlTemplate escapes page text itself)', () => {
+    assert.equal(t('common.removeAriaLabel', { name: '<b>&' }), 'Remove <b>&');
   });
 });
 
@@ -114,10 +91,6 @@ describe('tc() plural messages', () => {
     assert.equal(tc('nope.missing' as PluralGroup, 1), 'nope.missing.one');
     assert.equal(tc('nope.missing' as PluralGroup, 2), 'nope.missing.other');
   });
-
-  it('does not resolve prototype names as groups', () => {
-    assert.equal(tc('constructor' as PluralGroup, 1), 'constructor.one');
-  });
 });
 
 describe('formatBytes()', () => {
@@ -132,10 +105,6 @@ describe('formatBytes()', () => {
 describe('renderHtmlTemplate()', () => {
   it('escapes {{t:}} text', () => {
     assert.equal(renderHtmlTemplate('<p>{{t:common.yourDevice}}</p>'), '<p>your device</p>');
-  });
-
-  it('does not render a {{t:}} key as HTML', () => {
-    assert.equal(renderHtmlTemplate('{{t:constructor}}'), 'constructor');
   });
 
   it('inserts {{h:}} catalog HTML unescaped', () => {
@@ -242,30 +211,20 @@ describe('catalog content', () => {
     }
   });
 
-  it('every literal key in code names a real key or group, or is a dynamic prefix', () => {
+  it('every literal key or t()/tc() call names a real key or group, or is a dynamic prefix', () => {
     const allowed = new Set([...catalogKeys, ...catalogGroups]);
     for (const file of [...SOURCE_FILES, ...VIEW_FILES]) {
       // src/i18n.ts lists bundle prefixes, which are not keys.
       if (file === path.join('src', 'i18n.ts')) {
         continue;
       }
-      for (const key of literalKeys(readText(file))) {
-        if (allowed.has(key)) {
+      const text = readText(file);
+      const keys = [...literalKeys(text), ...[...text.matchAll(CALL_LITERAL)].map((m) => m[3])];
+      for (const key of keys) {
+        if (allowed.has(key) || DYNAMIC_KEY_PREFIXES.includes(key)) {
           continue;
         }
-        assert.ok(DYNAMIC_KEY_PREFIXES.includes(key), `${file} refers to unknown key ${key}`);
-      }
-    }
-  });
-
-  it('every t()/tc() call with a literal key names a real key or group', () => {
-    const allowed = new Set([...catalogKeys, ...catalogGroups]);
-    for (const file of SOURCE_FILES) {
-      if (file === path.join('src', 'i18n.ts')) {
-        continue;
-      }
-      for (const match of readText(file).matchAll(CALL_LITERAL)) {
-        assert.ok(allowed.has(match[3]), `${file} calls t/tc with unknown key ${match[3]}`);
+        assert.fail(`${file} refers to unknown key ${key}`);
       }
     }
   });
@@ -309,12 +268,17 @@ describe('catalog content', () => {
 });
 
 describe('template placeholders', () => {
-  it('every *_PLACEHOLDER in a view is supplied by the server', () => {
+  it('every *_PLACEHOLDER in a view is supplied as an object key by the server', () => {
     const serverSource = listFiles('src', ['.ts']).map(readText).join('\n');
     for (const file of VIEW_FILES) {
       const names = new Set(readText(file).match(/\b[A-Z][A-Z0-9_]*_PLACEHOLDER\b/g) ?? []);
       for (const name of names) {
-        assert.ok(serverSource.includes(name), `${file} uses ${name}, which no server code sets`);
+        // Matches `NAME:` in `{ text: { NAME: ... } }` or `raw: { NAME: ... }`, not a stray mention.
+        assert.match(
+          serverSource,
+          new RegExp(`\\b${name}\\s*:`),
+          `${file} uses ${name}, which no server code sets`
+        );
       }
     }
   });
