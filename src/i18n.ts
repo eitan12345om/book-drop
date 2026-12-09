@@ -145,15 +145,32 @@ export const DOWNLOAD_CLIENT_KEY_PREFIXES = [
   'download.key.generating',
 ] as const;
 
-/** Copies the catalog entries matching `prefixes` for the client, with fallback to the default locale. */
-export function getClientBundle(locale: string, prefixes: readonly string[]): Messages {
+/** Copies matching entries from `fallback` and `active`, with `active` taking precedence. */
+export function buildClientBundle(
+  active: Messages | undefined,
+  fallback: Messages,
+  prefixes: readonly string[]
+): Messages {
   const bundle: Record<string, string> = {};
-  for (const key of Object.keys(defaultMessages)) {
-    if (prefixes.some((p) => key.startsWith(p))) {
-      bundle[key] = lookup(locale, key) ?? defaultMessages[key];
+  const matches = (key: string) => prefixes.some((p) => key.startsWith(p));
+  for (const key of Object.keys(fallback)) {
+    if (matches(key)) {
+      bundle[key] = fallback[key];
+    }
+  }
+  if (active) {
+    for (const key of Object.keys(active)) {
+      if (matches(key)) {
+        bundle[key] = active[key];
+      }
     }
   }
   return bundle;
+}
+
+/** Copies the catalog entries matching `prefixes` for the client, with fallback to the default locale. */
+export function getClientBundle(locale: string, prefixes: readonly string[]): Messages {
+  return buildClientBundle(catalogs.get(locale), defaultMessages, prefixes);
 }
 
 export function escapeHtml(value: string): string {

@@ -8,6 +8,7 @@ import {
   LOCALES_DIR,
   SUPPORTED_LOCALES,
   UPLOAD_CLIENT_KEY_PREFIXES,
+  buildClientBundle,
   escapeHtml,
   formatBytes,
   getClientBundle,
@@ -280,6 +281,22 @@ describe('client bundles', () => {
     assert.ok(Object.hasOwn(bundle, 'download.js.readyToDownload.other'));
     assert.ok(Object.hasOwn(bundle, 'download.card.title.one'));
   });
+
+  it('include plural forms from the active catalog that are absent from English', () => {
+    const active = {
+      'upload.js.toastSent.one': '{count} файл отправлен на {device}',
+      'upload.js.toastSent.few': '{count} файла отправлены на {device}',
+      'upload.js.toastSent.many': '{count} файлов отправлены на {device}',
+      'upload.js.toastSent.other': '{count} файлов отправлены на {device}',
+      'server.error.internal': 'should be excluded by prefix',
+    };
+    const bundle = buildClientBundle(active, catalog, UPLOAD_CLIENT_KEY_PREFIXES);
+    assert.equal(bundle['upload.js.toastSent.few'], active['upload.js.toastSent.few']);
+    assert.equal(bundle['upload.js.toastSent.many'], active['upload.js.toastSent.many']);
+    assert.equal(bundle['upload.js.toastSent.one'], active['upload.js.toastSent.one']);
+    assert.equal(bundle['upload.js.queueQueued'], catalog['upload.js.queueQueued']);
+    assert.equal(Object.hasOwn(bundle, 'server.error.internal'), false);
+  });
 });
 
 describe('catalog content', () => {
@@ -425,7 +442,7 @@ describe('view text', () => {
   it('has no hardcoded words or punctuation outside the kept names', () => {
     for (const file of VIEW_FILES) {
       let text = readText(file)
-        .replace(/<script[\s\S]*?<\/script>/g, ' ')
+        .replace(/<script[\s\S]*?<\/script>/gi, ' ')
         .replace(/<!--[\s\S]*?-->/g, ' ')
         .replace(/<[^>]*>/g, ' ')
         .replace(/\{\{[^}]*\}\}/g, ' ')
