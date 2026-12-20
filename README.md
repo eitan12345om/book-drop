@@ -16,7 +16,7 @@ Supported formats: EPUB, MOBI, AZW3, PDF, CBZ, CBR, HTML, TXT, PNG, JPG.
 Optional conversions (requires external tools — see below):
 
 - EPUB → KEPUB (Kobo, via kepubify) — better typography and font control
-- EPUB → MOBI (Kindle, via [kindling](https://github.com/ciscoriordan/kindling)) — Kindle doesn't support EPUB natively. kindling replaces Amazon's discontinued KindleGen, which is still available with `KINDLE_CONVERTER=kindlegen`
+- EPUB → MOBI (Kindle, via [kindling](https://github.com/open-greek/kindling)) — Kindle doesn't support EPUB natively. kindling replaces Amazon's discontinued KindleGen, which is still available with `KINDLE_CONVERTER=kindlegen`
 - PDF margin cropping (via pdfCropMargins) — fills more of the small screen
 - Update EPUB metadata from Google Books — patches title, author, publisher, etc. and shows a before/after diff on the download page (requires a `GOOGLE_BOOKS_API_KEY`)
 
@@ -29,7 +29,7 @@ EPUBs over 512 MiB uncompressed are sent without conversion only. For Kindle, th
 - Node.js 26 or later
 - pnpm 12 (see [pnpm installation](https://pnpm.io/installation), or `pnpm self-update` from pnpm 11.10+)
 - _(Optional)_ [kepubify](https://pgaskin.net/kepubify/) in `PATH`
-- _(Optional)_ [kindling](https://github.com/ciscoriordan/kindling) in `PATH` (`cargo install kindling-mobi`)
+- _(Optional)_ [kindling](https://github.com/open-greek/kindling) in `PATH` (`cargo install kindling-mobi`)
 - _(Optional)_ [KindleGen](http://web.archive.org/web/*/http://kindlegen.s3.amazonaws.com/kindlegen*) in `PATH`, if `KINDLE_CONVERTER=kindlegen`
 - _(Optional)_ [pdfCropMargins](https://github.com/abarker/pdfCropMargins) (`pip install pdfCropMargins`)
 - On Linux, `choom` from util-linux (included in most distributions), which converters are started through
