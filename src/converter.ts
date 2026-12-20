@@ -273,20 +273,44 @@ const KEPUBIFY_RUNNER = fileURLToPath(
 // Each conversion holds the whole book in memory, about four times its size, so only a few run at
 // once. Node needs about 1 GiB of address space just to start, so prlimit cannot cap it the way it
 // caps kindling; choom still makes this process the first one killed if memory runs out.
-function limitConcurrency(limit: number): { acquire: () => Promise<void>; release: () => void } {
+function limitConcurrency(limit: number): {
+  acquire: (timeoutMs: number) => Promise<void>;
+  release: () => void;
+} {
   let active = 0;
   const waiting: Array<() => void> = [];
   return {
-    acquire() {
+    // The deadline covers the wait, not just the conversion that follows. A slot that never opens
+    // rejects the upload instead of holding it until the reader's session expires.
+    acquire(timeoutMs) {
       if (active < limit) {
         active += 1;
         return Promise.resolve();
       }
-      return new Promise((resolve) => {
-        waiting.push(() => {
+      return new Promise((resolve, reject) => {
+        let settled = false;
+        const start = (): void => {
+          if (settled) {
+            return;
+          }
+          settled = true;
+          clearTimeout(timer);
           active += 1;
           resolve();
-        });
+        };
+        const timer = setTimeout(() => {
+          if (settled) {
+            return;
+          }
+          settled = true;
+          const index = waiting.indexOf(start);
+          if (index !== -1) {
+            waiting.splice(index, 1);
+          }
+          reject(new Error(`kepubify timed out after ${timeoutMs} ms`));
+        }, timeoutMs);
+        timer.unref();
+        waiting.push(start);
       });
     },
     release() {
@@ -321,9 +345,16 @@ export async function convertWithKepubify(
   timeoutMs = KEPUBIFY_TIMEOUT_MS
 ): Promise<string> {
   const outPath = inputPath.replace(/\.epub$/i, '.kepub.epub');
-  await kepubifyQueue.acquire();
+  const started = Date.now();
+  let acquired = false;
   try {
-    await runKepubify(inputPath, outPath, timeoutMs);
+    await kepubifyQueue.acquire(timeoutMs);
+    acquired = true;
+    const remaining = timeoutMs - (Date.now() - started);
+    if (remaining <= 0) {
+      throw new Error(`kepubify timed out after ${timeoutMs} ms`);
+    }
+    await runKepubify(inputPath, outPath, remaining);
     return outPath;
   } catch (err) {
     await deleteFile(outPath);
@@ -335,7 +366,9 @@ export async function convertWithKepubify(
     throw new ConversionError(msg, failureMessage(EPUB_FAILURES, msg), { cause: err });
   } finally {
     await deleteFile(inputPath);
-    kepubifyQueue.release();
+    if (acquired) {
+      kepubifyQueue.release();
+    }
   }
 }
 

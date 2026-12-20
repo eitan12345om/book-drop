@@ -89,6 +89,14 @@ export function expireKey(key: string, keys: Map<string, KeyInfo>): void {
   if (info.timer) {
     clearTimeout(info.timer);
   }
-  info.timer = setTimeout(() => removeKey(key, keys), EXPIRE_DELAY_MS).unref();
+  info.timer = setTimeout(() => {
+    // An accepted upload is still queued or converting. Dropping the key now would discard the
+    // book when it finishes, so the idle timer starts again instead.
+    if (keys.get(key)?.pendingUploads) {
+      expireKey(key, keys);
+      return;
+    }
+    removeKey(key, keys);
+  }, EXPIRE_DELAY_MS).unref();
   info.alive = new Date();
 }
