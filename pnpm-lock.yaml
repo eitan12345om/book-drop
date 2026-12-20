@@ -184,6 +184,9 @@ importers:
       jszip:
         specifier: ^3.10.2
         version: 3.10.2
+      kepubify:
+        specifier: 5.1.0
+        version: 5.1.0
       multer:
         specifier: ^2.5.0
         version: 2.5.0
@@ -1179,6 +1182,10 @@ packages:
 
   jszip@3.10.2:
     resolution: {integrity: sha512-3l+rb15IOWtUhU0H5MFqES/T6Kh7abYwjosBey/vD6hDt8zoEffkSC5Ws5SGtgVw3gBx2NEbhTeSW1+kWkpyTQ==}
+
+  kepubify@5.1.0:
+    resolution: {integrity: sha512-VpehY7ax4VfPeODJX0bjwGFzE7OX1enqmVRMjpCd0MmlxX269jvSXepJYNtp5iPFfK6T1IFAr0q+8dxT607IgQ==}
+    engines: {node: '>= 22'}
 
   lie@3.3.0:
     resolution: {integrity: sha512-UaiMJzeWRlEujzAuw5LokY1L5ecNQYZKfmyZ9L7wDHb/p5etKaxXhohBcrw0EYby+G/NA52vRSN4N39dxHAIwQ==}
@@ -2374,6 +2381,8 @@ snapshots:
       pako: 1.0.11
       readable-stream: 2.3.8
       setimmediate: 1.0.5
+
+  kepubify@5.1.0: {}
 
   lie@3.3.0:
     dependencies:

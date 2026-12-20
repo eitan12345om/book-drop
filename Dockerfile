@@ -1,5 +1,7 @@
+# Kept so KEPUB_CONVERTER=cli can roll back to the Go binary. Match the kepubify version in package.json.
 FROM golang:alpine AS kepubify-builder
-RUN go install github.com/pgaskin/kepubify/v5@v5.1.0
+ARG KEPUBIFY_VERSION=v5.1.0
+RUN go install github.com/pgaskin/kepubify/v5@${KEPUBIFY_VERSION}
 
 # No Linux arm64 release binary is published, so it is built from the pinned crate.
 FROM rust:alpine AS kindling-builder
@@ -32,6 +34,7 @@ WORKDIR /usr/src/app
 COPY --from=kepubify-builder /go/bin/kepubify /usr/local/bin/kepubify
 COPY --from=kindling-builder /usr/local/cargo/bin/kindling-cli /usr/local/bin/kindling-cli
 
+# kepubify's Go binary is the fallback (KEPUB_CONVERTER=cli); the default is the npm build.
 # kindlegen is kept as a fallback (KINDLE_CONVERTER=kindlegen); it is a 32-bit i386
 # binary and needs libc6:i386.
 # curl must stay installed: HEALTHCHECK uses it.
