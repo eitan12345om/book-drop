@@ -6,8 +6,9 @@ function initThemeToggle() {
 
   function update() {
     var dark = document.documentElement.getAttribute('data-theme') === 'dark';
-    btn.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
-    btn.setAttribute('title', dark ? 'Switch to light mode' : 'Switch to dark mode');
+    var label = window.t(dark ? 'common.theme.switchToLight' : 'common.theme.switchToDark');
+    btn.setAttribute('aria-label', label);
+    btn.setAttribute('title', label);
   }
 
   btn.addEventListener('click', function () {

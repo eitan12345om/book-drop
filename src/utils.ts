@@ -8,6 +8,7 @@ import { transliterate } from 'transliteration';
 import { logger } from './logger.js';
 import type { MetadataDiff } from './types.js';
 import { GOOGLE_BOOKS_API_KEY } from './config.js';
+import { t } from './i18n.js';
 
 export const KEY_REGEX = /^[23456789ACDEFGHJKLMNPRSTUVWXYZ]{4}$/;
 
@@ -203,7 +204,7 @@ export async function firstMissingZipEntry(filePath: string): Promise<string | n
 }
 
 export function invalidEpubMessage(filename: string): string {
-  return `\u201c${filename}\u201d isn\u2019t a valid EPUB file. It may be damaged or not fully downloaded. Try downloading it again.`;
+  return t('common.invalidEpub', { name: filename });
 }
 
 export type Ereader = 'Kobo' | 'Kindle' | 'Tolino';
@@ -227,12 +228,6 @@ export function detectEreader(agent: string): Ereader | null {
 
 export function isEreaderAgent(agent: string): boolean {
   return detectEreader(agent) !== null || agent.includes('eReader');
-}
-
-export function formatLimit(bytes: number): string {
-  return bytes >= 1024 * 1024
-    ? `${+(bytes / (1024 * 1024)).toFixed(1)} MB`
-    : `${Math.ceil(bytes / 1024)} KB`;
 }
 
 export function isValidUrl(raw: string): boolean {

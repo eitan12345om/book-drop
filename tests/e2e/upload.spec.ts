@@ -820,7 +820,7 @@ test('shows a retry hint when a proxy times out the upload', async ({ page }) =>
   await page.locator('#submit-btn').click();
 
   await expect(page.locator('#status-msg')).toHaveText(
-    'Upload failed. (HTTP 524) Please try again in a moment.'
+    'Upload failed (HTTP 524). Please try again in a moment.'
   );
 });
 

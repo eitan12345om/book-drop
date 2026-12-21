@@ -3,13 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>BookDrop | Send ebooks to your Kobo, Kindle, or Tolino</title>
+    <title>{{t:meta.title}}</title>
 
     <link rel="canonical" href="https://bookdrop.cc/" />
-    <meta
-      name="description"
-      content="Send ebooks to your Kobo, Kindle, or Tolino in seconds. Upload an EPUB, MOBI, PDF, or other format and it appears on your e-reader instantly."
-    />
+    <meta name="description" content="{{t:meta.description}}" />
     <meta name="robots" content="index, follow" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <meta name="color-scheme" content="light dark" />
@@ -22,32 +19,20 @@
 
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="BookDrop" />
-    <meta property="og:locale" content="en_US" />
+    <meta property="og:locale" content="{{t:meta.ogLocale}}" />
     <meta property="og:url" content="https://bookdrop.cc/" />
-    <meta property="og:title" content="BookDrop | Send ebooks to your Kobo, Kindle, or Tolino" />
-    <meta
-      property="og:description"
-      content="Send ebooks to your Kobo, Kindle, or Tolino in seconds."
-    />
+    <meta property="og:title" content="{{t:meta.title}}" />
+    <meta property="og:description" content="{{t:meta.ogDescription}}" />
     <meta property="og:image" content="https://bookdrop.cc/og-image.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta
-      property="og:image:alt"
-      content="BookDrop — send ebooks to your Kobo, Kindle, or Tolino in seconds"
-    />
+    <meta property="og:image:alt" content="{{t:meta.ogImageAlt}}" />
 
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="BookDrop | Send ebooks to your Kobo, Kindle, or Tolino" />
-    <meta
-      name="twitter:description"
-      content="Send ebooks to your Kobo, Kindle, or Tolino in seconds."
-    />
+    <meta name="twitter:title" content="{{t:meta.title}}" />
+    <meta name="twitter:description" content="{{t:meta.ogDescription}}" />
     <meta name="twitter:image" content="https://bookdrop.cc/og-image.png" />
-    <meta
-      name="twitter:image:alt"
-      content="BookDrop — send ebooks to your Kobo, Kindle, or Tolino in seconds"
-    />
+    <meta name="twitter:image:alt" content="{{t:meta.ogImageAlt}}" />
 
     <script type="application/ld+json" nonce="NONCE_PLACEHOLDER">
       {
@@ -55,7 +40,7 @@
         "@type": "SoftwareApplication",
         "name": "BookDrop",
         "url": "https://bookdrop.cc/",
-        "description": "Send ebooks to your Kobo, Kindle, or Tolino in seconds. Upload an EPUB, MOBI, PDF, or other format and it appears on your e-reader instantly.",
+        "description": "{{tJson:meta.description}}",
         "applicationCategory": "UtilityApplication",
         "sameAs": ["https://github.com/eitan12345om/book-drop"]
       }
@@ -65,6 +50,9 @@
     <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32x32.png" />
     <link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16x16.png" />
     <link rel="manifest" href="/site.webmanifest" />
+    <script type="application/json" id="i18n-data">
+      I18N_BUNDLE_PLACEHOLDER
+    </script>
     <script nonce="NONCE_PLACEHOLDER">
       (function () {
         let stored = null;
@@ -78,6 +66,7 @@
         );
       })();
     </script>
+    <script src="i18n.js" defer></script>
     <script src="theme.js" defer></script>
     <script src="howto.js" defer></script>
     <link rel="preload" href="base.css" as="style" />
@@ -88,14 +77,14 @@
     <main class="wrapper">
       <header class="page-header">
         <h1>BookDrop</h1>
-        <p>Send ebooks to your Kobo, Kindle, or Tolino</p>
+        <p>{{t:upload.subtitle}}</p>
         <div class="header-actions">
           <button
             id="howto-toggle"
             class="btn-help"
             type="button"
-            aria-label="How it works"
-            title="How it works"
+            aria-label="{{t:upload.howto.ariaLabel}}"
+            title="{{t:upload.howto.ariaLabel}}"
             aria-haspopup="dialog"
             aria-controls="howto-dialog"
           >
@@ -117,8 +106,8 @@
           <button
             id="theme-toggle"
             class="btn-theme"
-            aria-label="Switch to dark mode"
-            title="Switch to dark mode"
+            aria-label="{{t:common.theme.switchToDark}}"
+            title="{{t:common.theme.switchToDark}}"
           >
             <svg
               class="icon-moon"
@@ -150,8 +139,8 @@
 
       <form id="upload-form" novalidate>
         <div class="card">
-          <h2 class="card-title">Device key</h2>
-          <label for="keyinput" class="field-label">4-character key shown on your e-reader</label>
+          <h2 class="card-title">{{t:upload.key.title}}</h2>
+          <label for="keyinput" class="field-label">{{t:upload.key.label}}</label>
           <input
             id="keyinput"
             name="key"
@@ -169,13 +158,11 @@
             aria-required="true"
             aria-describedby="key-hint"
           />
-          <p class="hint" id="key-hint">
-            Open this service in your e-reader's browser to see the key.
-          </p>
+          <p class="hint" id="key-hint">{{t:upload.key.hint}}</p>
         </div>
 
         <div class="card">
-          <h2 class="card-title">Ebook files</h2>
+          <h2 class="card-title">{{t:upload.files.title}}</h2>
           <div id="drop-zone" class="zone">
             <button
               id="zone-pick"
@@ -185,33 +172,35 @@
             >
               <span id="zone-empty">
                 <span class="zone-icon" aria-hidden="true">📚</span>
-                <span class="zone-label"><strong>Choose files</strong> or drag &amp; drop</span>
+                <span class="zone-label">{{h:upload.dropzone.label}}</span>
               </span>
               <span id="zone-selected" class="hidden">
                 <span class="zone-file-info">
                   <span class="zone-file-name" id="zone-file-name"></span>
                   <span class="zone-file-size" id="zone-file-size"></span>
                 </span>
-                <span class="visually-hidden">, choose different files</span>
+                <span class="visually-hidden">{{t:upload.dropzone.chooseDifferent}}</span>
               </span>
             </button>
             <p class="zone-formats" id="zone-formats">
               EPUB · MOBI · AZW3 · PDF · TXT · CBZ · CBR · PNG · JPG
             </p>
-            <p class="zone-formats" id="zone-limit">
-              Up to MAX_FILE_SIZE_LABEL_PLACEHOLDER per file
-            </p>
+            <p class="zone-formats" id="zone-limit">MAX_FILE_SIZE_LIMIT_TEXT_PLACEHOLDER</p>
             <button
               id="zone-clear-btn"
               class="btn-secondary zone-clear-btn"
-              aria-label="Clear selection"
+              aria-label="{{t:upload.dropzone.clearAriaLabel}}"
               type="button"
             >
-              Clear
+              {{t:upload.dropzone.clear}}
             </button>
             <p id="zone-announce" class="visually-hidden" aria-live="polite"></p>
           </div>
-          <ul id="file-queue" class="file-queue hidden" aria-label="Selected files"></ul>
+          <ul
+            id="file-queue"
+            class="file-queue hidden"
+            aria-label="{{t:upload.files.queueAriaLabel}}"
+          ></ul>
         </div>
         <input
           id="file-input"
@@ -224,8 +213,8 @@
         />
 
         <div class="card">
-          <h2 class="card-title">Or send a URL</h2>
-          <label for="urlinput" class="field-label">Web address</label>
+          <h2 class="card-title">{{t:upload.url.title}}</h2>
+          <label for="urlinput" class="field-label">{{t:upload.url.label}}</label>
           <input
             id="urlinput"
             name="url"
@@ -235,21 +224,23 @@
             placeholder="https://"
             autocomplete="off"
           />
-          <p class="hint">The link will appear on your e-reader's screen.</p>
+          <p class="hint">{{t:upload.url.hint}}</p>
         </div>
 
         <div class="card">
-          <h2 class="card-title">Conversion options</h2>
+          <h2 class="card-title">{{t:upload.section.options}}</h2>
           <div
             id="options-grid"
             class="options-grid"
             role="group"
-            aria-label="Conversion options"
+            aria-label="{{t:upload.section.options}}"
           ></div>
           <p id="options-note" class="hint hidden" aria-live="polite"></p>
         </div>
 
-        <button type="submit" id="submit-btn" class="btn-primary" disabled>Upload and send</button>
+        <button type="submit" id="submit-btn" class="btn-primary" disabled>
+          {{t:upload.submit}}
+        </button>
 
         <div
           id="status-msg"
@@ -264,7 +255,7 @@
           aria-valuemin="0"
           aria-valuemax="100"
           aria-valuenow="0"
-          aria-label="Upload progress"
+          aria-label="{{t:upload.progress.ariaLabel}}"
           class="progress-wrap hidden"
         >
           <div id="progress-fill" class="progress-fill"></div>
@@ -273,24 +264,24 @@
 
       <details id="history" class="card hidden">
         <summary class="history-summary">
-          Recently sent<span class="history-chevron" aria-hidden="true"></span>
+          {{t:upload.history.summary}}<span class="history-chevron" aria-hidden="true"></span>
         </summary>
         <ul id="history-list" class="history-list"></ul>
       </details>
 
       <footer class="page-footer">
-        <span>Receive ebooks at: <a id="page-url" href=""></a></span>
+        <span>{{t:upload.footer.receiveAt}} <a id="page-url" href=""></a></span>
         <span>
-          Powered by
+          {{t:upload.footer.poweredBy}}
           <a href="https://pgaskin.net/kepubify/" target="_blank" rel="noopener noreferrer"
             >Kepubify</a
-          >,
+          >{{t:common.footer.listSeparator}}
           <a
             href="https://github.com/ciscoriordan/kindling"
             target="_blank"
             rel="noopener noreferrer"
             >kindling</a
-          >,
+          >{{t:common.footer.listSeparator}}
           <a
             href="https://github.com/abarker/pdfCropMargins"
             target="_blank"
@@ -302,14 +293,14 @@
             href="https://github.com/eitan12345om/book-drop"
             target="_blank"
             rel="noopener noreferrer"
-            >Source</a
+            >{{t:common.footer.source}}</a
           >
-          · Version <span id="app-version">VERSION_PLACEHOLDER</span> ·
+          · {{t:common.footer.version}} <span id="app-version">VERSION_PLACEHOLDER</span> ·
           <a
             href="https://github.com/daniel-j/send2ereader"
             target="_blank"
             rel="noopener noreferrer"
-            >Forked from send2ereader by djazz</a
+            >{{t:common.footer.forkedFrom}}</a
           >
         </span>
       </footer>
@@ -319,7 +310,7 @@
 
     <dialog id="howto-dialog" class="howto-dialog" aria-labelledby="howto-title">
       <form method="dialog" class="howto-form">
-        <button type="submit" class="howto-close" aria-label="Close">
+        <button type="submit" class="howto-close" aria-label="{{t:upload.howto.close}}">
           <svg
             xmlns="http://www.w3.org/2000/svg"
             viewBox="0 0 24 24"
@@ -334,18 +325,10 @@
             <line x1="6" y1="6" x2="18" y2="18" />
           </svg>
         </button>
-        <h2 id="howto-title" class="howto-title">How it works</h2>
-        <p>
-          Open this service on your Kobo, Kindle, or Tolino — it will show a 4-character key and a
-          QR code. Scan the QR code with your phone to open this page with the key pre-filled, or
-          type the key manually. Pick one or more files and press <em>Upload and send</em>. Download
-          links appear on your e-reader within seconds.
-        </p>
-        <p>
-          Files are stored temporarily on the server and deleted automatically a few minutes after
-          you close the e-reader browser or generate a new key.
-        </p>
-        <button type="submit" class="btn-primary howto-got-it">Got it</button>
+        <h2 id="howto-title" class="howto-title">{{t:upload.howto.title}}</h2>
+        <p>{{h:upload.howto.body}}</p>
+        <p>{{t:upload.howto.body2}}</p>
+        <button type="submit" class="btn-primary howto-got-it">{{t:upload.howto.gotIt}}</button>
       </form>
     </dialog>
 
