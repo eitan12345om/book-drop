@@ -88,6 +88,13 @@ describe('failureMessage', () => {
     );
   });
 
+  it('says the server is busy when a book waited too long for a slot', () => {
+    assert.strictEqual(
+      failureMessage(failures, 'kepubify queue timed out after 55000 ms'),
+      'The server is busy converting other books. Try again in a moment.'
+    );
+  });
+
   it('blames the server when it could not start the converter', () => {
     for (const output of [
       'kepubify spawn error: spawn kepubify ENOENT',
@@ -98,6 +105,15 @@ describe('failureMessage', () => {
         'Something went wrong on the server. Try again later.'
       );
     }
+  });
+});
+
+describe('kepubify version pin', () => {
+  it('uses the same release for the npm package and the Docker fallback binary', async () => {
+    const pkg = JSON.parse(await fs.readFile(new URL('../package.json', import.meta.url), 'utf8'));
+    const dockerfile = await fs.readFile(new URL('../Dockerfile', import.meta.url), 'utf8');
+    const pinned = dockerfile.match(/^ARG KEPUBIFY_VERSION=v(\d+\.\d+\.\d+)$/m)?.[1];
+    assert.strictEqual(pkg.dependencies.kepubify, pinned);
   });
 });
 
@@ -246,44 +262,105 @@ exit 1
   });
 });
 
-describe('convertWithKepubify', () => {
-  it('rejects with an error when kepubify is not available or the file is invalid', async () => {
-    await assert.rejects(
-      () => convertWithKepubify('/tmp/_book-drop_test.epub'),
-      (err: Error) => {
-        assert.ok(err instanceof Error);
-        assert.ok(
-          err.message.toLowerCase().includes('kepubify'),
-          `Expected 'kepubify' in error: ${err.message}`
-        );
-        return true;
-      }
-    );
-  });
+/** A minimal, valid EPUB 3 with one chapter. */
+async function validEpub(): Promise<Buffer> {
+  const zip = new JSZip();
+  zip.file('mimetype', 'application/epub+zip', { compression: 'STORE' });
+  zip.file(
+    'META-INF/container.xml',
+    '<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>'
+  );
+  zip.file(
+    'OEBPS/content.opf',
+    '<?xml version="1.0" encoding="utf-8"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="id">urn:uuid:12345678-1234-1234-1234-123456789abc</dc:identifier><dc:title>Test</dc:title><dc:language>en</dc:language></metadata><manifest><item id="ch1" href="ch1.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="ch1"/></spine></package>'
+  );
+  zip.file(
+    'OEBPS/ch1.xhtml',
+    '<?xml version="1.0" encoding="utf-8"?><html xmlns="http://www.w3.org/1999/xhtml"><head><title>One</title></head><body><p>Hello, world.</p></body></html>'
+  );
+  return zip.generateAsync({ type: 'nodebuffer' });
+}
 
+describe('convertWithKepubify', () => {
   const CORRUPTED = 'This file is corrupted. Download it again or repair it in Calibre.';
   const FAILED = 'Conversion failed. Try resending the file or repairing it in Calibre.';
 
-  it('says a book whose contents are partly blank is corrupted', async () => {
-    const output = `Kepubify v5.0.0
+  it('writes a KEPUB beside the upload and removes the original', async () => {
+    const { uploadDir, input } = await stageUpload(
+      'file-1700000000000-abc.epub',
+      await validEpub()
+    );
+    const output = await convertWithKepubify(input);
 
-[  1/  1] Converting infile.epub
-          => outfile.kepub.epub
-          Error (1): copy "OEBPS/images/fig7-1-2.jpg" to output EPUB: zip: not a valid zip file`;
-    assert.strictEqual(await userMessageFor('kepubify', output, convertWithKepubify), CORRUPTED);
+    assert.strictEqual(output, path.join(uploadDir, 'file-1700000000000-abc.kepub.epub'));
+    assert.deepStrictEqual(await fs.readdir(uploadDir), ['file-1700000000000-abc.kepub.epub']);
+    const chapter = await (
+      await JSZip.loadAsync(await fs.readFile(output))
+    )
+      .file('OEBPS/ch1.xhtml')!
+      .async('string');
+    assert.match(chapter, /koboSpan/);
+    await fs.rm(uploadDir, { recursive: true, force: true });
+  });
+
+  it('copies a book that is already a KEPUB through unchanged', async () => {
+    const first = await stageUpload('file-1700000000000-abc.epub', await validEpub());
+    const kepub = await convertWithKepubify(first.input);
+    const kepubBytes = await fs.readFile(kepub);
+    await fs.rm(first.uploadDir, { recursive: true, force: true });
+
+    const { uploadDir, input } = await stageUpload('file-1700000000000-def.epub', kepubBytes);
+    const output = await convertWithKepubify(input);
+
+    assert.deepStrictEqual(await fs.readFile(output), kepubBytes);
+    await fs.rm(uploadDir, { recursive: true, force: true });
+  });
+
+  it('stops a conversion that runs past its time limit and leaves nothing behind', async () => {
+    const { uploadDir, input } = await stageUpload(
+      'file-1700000000000-abc.epub',
+      await validEpub()
+    );
+    await assert.rejects(
+      () => convertWithKepubify(input, 1),
+      (err: ConversionError) => {
+        assert.ok(err instanceof ConversionError);
+        assert.strictEqual(err.userMessage, FAILED);
+        return true;
+      }
+    );
+    assert.deepStrictEqual(await fs.readdir(uploadDir), []);
+    await fs.rm(uploadDir, { recursive: true, force: true });
+  });
+
+  it('says a file that is not a zip is corrupted', async () => {
+    const { uploadDir, input } = await stageUpload(
+      'file-1700000000000-abc.epub',
+      Buffer.from('this is not an epub')
+    );
+    await assert.rejects(
+      () => convertWithKepubify(input),
+      (err: ConversionError) => {
+        assert.strictEqual(err.userMessage, CORRUPTED);
+        return true;
+      }
+    );
+    assert.deepStrictEqual(await fs.readdir(uploadDir), []);
+    await fs.rm(uploadDir, { recursive: true, force: true });
   });
 
   it('says a book whose contents list is missing is corrupted', async () => {
-    const output =
-      'Error (1): read source EPUB: parse OCF container: open META-INF/container.xml: file does not exist';
-    assert.strictEqual(await userMessageFor('kepubify', output, convertWithKepubify), CORRUPTED);
-  });
-
-  it('gives the general message when kepubify fails for an unknown reason', async () => {
-    assert.strictEqual(
-      await userMessageFor('kepubify', 'Error (1): something new', convertWithKepubify),
-      FAILED
+    const { uploadDir, input } = await stageUpload();
+    await assert.rejects(
+      () => convertWithKepubify(input),
+      (err: ConversionError) => {
+        assert.strictEqual(err.userMessage, CORRUPTED);
+        assert.match(err.message, /container\.xml/);
+        return true;
+      }
     );
+    assert.deepStrictEqual(await fs.readdir(uploadDir), []);
+    await fs.rm(uploadDir, { recursive: true, force: true });
   });
 });
 

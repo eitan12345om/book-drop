@@ -20,6 +20,7 @@ import {
   KINDLING_MAX_UNPACKED_BYTES,
 } from '../converter.js';
 import {
+  KEPUB_CONVERTER,
   KINDLE_CONVERTER,
   MAX_FILE_SIZE,
   MAX_DISK_BYTES,
@@ -133,7 +134,7 @@ function epubConverter(
   return null;
 }
 
-// kepubify v5 streams the book, so only kindling needs a cap on the number of entries.
+// Only kindling needs a cap on the number of entries; kepubify copes with any number.
 const MAX_KINDLE_ENTRIES = 10_000;
 const MAX_CONVERT_UNCOMPRESSED_BYTES = 512 * 1024 * 1024;
 
@@ -167,10 +168,11 @@ async function runConversion(
     const conversionTool = useKindlegen ? 'KindleGen' : 'Kindling';
     const newFilename = filename.replace(/\.kepub\.epub$/i, '.epub').replace(/\.epub$/i, '.mobi');
     logger.info({ key, tool: conversionTool, mimetype }, 'Conversion started');
+    const started = Date.now();
     const convertedPath = await (useKindlegen ? convertWithKindlegen : convertWithKindling)(
       filePath
     );
-    logger.info({ key, tool: conversionTool }, 'Conversion succeeded');
+    logger.info({ key, tool: conversionTool, ms: Date.now() - started }, 'Conversion succeeded');
     return { convertedPath, conversionTool, filename: newFilename };
   }
   if (converter === 'Kobo') {
@@ -178,16 +180,24 @@ async function runConversion(
     const newFilename = filename
       .replace(/\.kepub\.epub$/i, '.epub')
       .replace(/\.epub$/i, '.kepub.epub');
-    logger.info({ key, tool: conversionTool, mimetype }, 'Conversion started');
+    logger.info(
+      { key, tool: conversionTool, converter: KEPUB_CONVERTER, mimetype },
+      'Conversion started'
+    );
+    const started = Date.now();
     const convertedPath = await convertWithKepubify(filePath);
-    logger.info({ key, tool: conversionTool }, 'Conversion succeeded');
+    logger.info(
+      { key, tool: conversionTool, converter: KEPUB_CONVERTER, ms: Date.now() - started },
+      'Conversion succeeded'
+    );
     return { convertedPath, conversionTool, filename: newFilename };
   }
   if (mimetype === 'application/pdf' && options.pdfcropmargins) {
     const conversionTool = 'pdfCropMargins';
     logger.info({ key, tool: conversionTool, mimetype }, 'Conversion started');
+    const started = Date.now();
     const convertedPath = await convertWithPdfCropMargins(filePath);
-    logger.info({ key, tool: conversionTool }, 'Conversion succeeded');
+    logger.info({ key, tool: conversionTool, ms: Date.now() - started }, 'Conversion succeeded');
     return { convertedPath, conversionTool, filename };
   }
   return { convertedPath: filePath, conversionTool: null, filename };

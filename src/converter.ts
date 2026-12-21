@@ -1,8 +1,10 @@
 import fs from 'fs/promises';
 import { spawn } from 'child_process';
 import { basename, dirname, extname, join } from 'path';
+import { fileURLToPath } from 'url';
 import { logger } from './logger.js';
 import { readZipEntries } from './utils.js';
+import { KEPUB_CONCURRENCY, KEPUB_CONVERTER } from './config.js';
 import { t } from './i18n.js';
 import type { MessageKey } from './i18n.js';
 
@@ -56,7 +58,10 @@ function spawnProcess(
         ? spawn('choom', ['-n', '1000', '--', ...memoryCap, cmd, ...args], options)
         : spawn(cmd, args, options);
     const timer = setTimeout(() => {
-      proc.kill();
+      // SIGKILL, not SIGTERM. A kepubify conversion runs synchronous WebAssembly, which does not
+      // return to the event loop to handle SIGTERM, so the process would keep its memory after the
+      // queue had already given the slot to the next book.
+      proc.kill('SIGKILL');
       reject(new Error(`${cmd} timed out after ${timeoutMs} ms`));
     }, timeoutMs);
     const appendOutput = (d: Buffer): void => {
@@ -151,6 +156,9 @@ export function failureMessage({ known, otherwise }: Failures, output: string): 
   // choom and prlimit report a converter they can't run as a failure of their own.
   if (/^\S+ spawn error:|failed to execute/.test(output)) {
     return t('server.converter.serverError');
+  }
+  if (/queue timed out after/.test(output)) {
+    return t('server.converter.queueBusy');
   }
   if (/^\S+ (timed out after|was killed by) /.test(output)) {
     return t(otherwise, params);
@@ -263,14 +271,97 @@ export async function convertWithKindling(inputPath: string): Promise<string> {
   }
 }
 
-export async function convertWithKepubify(inputPath: string): Promise<string> {
-  const outPath = inputPath.replace(/\.epub$/i, '.kepub.epub');
-  try {
-    await spawnProcess(
+const KEPUBIFY_TIMEOUT_MS = 55_000;
+
+// The runner is built beside this file; under tsx, which runs the source, it is the .ts file.
+const KEPUBIFY_RUNNER = fileURLToPath(
+  new URL(
+    import.meta.url.endsWith('.ts') ? './kepubifyRunner.ts' : './kepubifyRunner.js',
+    import.meta.url
+  )
+);
+
+// Each conversion holds the whole book in memory, about four times its size, so only a few run at
+// once. Node needs about 1 GiB of address space just to start, so prlimit cannot cap it the way it
+// caps kindling; choom still makes this process the first one killed if memory runs out.
+function limitConcurrency(limit: number): {
+  acquire: (timeoutMs: number) => Promise<void>;
+  release: () => void;
+} {
+  let active = 0;
+  const waiting: Array<() => void> = [];
+  return {
+    // The deadline covers the wait, not just the conversion that follows. A slot that never opens
+    // rejects the upload instead of holding it until the reader's session expires.
+    acquire(timeoutMs) {
+      if (active < limit) {
+        active += 1;
+        return Promise.resolve();
+      }
+      return new Promise((resolve, reject) => {
+        let settled = false;
+        const start = (): void => {
+          if (settled) {
+            return;
+          }
+          settled = true;
+          clearTimeout(timer);
+          active += 1;
+          resolve();
+        };
+        const timer = setTimeout(() => {
+          if (settled) {
+            return;
+          }
+          settled = true;
+          const index = waiting.indexOf(start);
+          if (index !== -1) {
+            waiting.splice(index, 1);
+          }
+          reject(new Error(`kepubify queue timed out after ${timeoutMs} ms`));
+        }, timeoutMs);
+        timer.unref();
+        waiting.push(start);
+      });
+    },
+    release() {
+      active -= 1;
+      waiting.shift()?.();
+    },
+  };
+}
+
+const kepubifyQueue = limitConcurrency(KEPUB_CONCURRENCY);
+
+function runKepubify(inputPath: string, outPath: string, timeoutMs: number): Promise<string> {
+  const dir = dirname(inputPath);
+  if (KEPUB_CONVERTER === 'cli') {
+    return spawnProcess(
       'kepubify',
       ['-v', '-u', '-o', basename(outPath), basename(inputPath)],
-      dirname(inputPath)
+      dir,
+      { timeoutMs }
     );
+  }
+  return spawnProcess(
+    process.execPath,
+    [KEPUBIFY_RUNNER, basename(inputPath), basename(outPath)],
+    dir,
+    { timeoutMs }
+  );
+}
+
+export async function convertWithKepubify(
+  inputPath: string,
+  timeoutMs = KEPUBIFY_TIMEOUT_MS
+): Promise<string> {
+  const outPath = inputPath.replace(/\.epub$/i, '.kepub.epub');
+  let acquired = false;
+  try {
+    await kepubifyQueue.acquire(timeoutMs);
+    acquired = true;
+    // The wait has its own deadline. A book that got a slot still gets the full conversion time.
+    await runKepubify(inputPath, outPath, timeoutMs);
     return outPath;
   } catch (err) {
     await deleteFile(outPath);
@@ -282,6 +373,9 @@ export async function convertWithKepubify(inputPath: string): Promise<string> {
     throw new ConversionError(msg, failureMessage(EPUB_FAILURES, msg), { cause: err });
   } finally {
     await deleteFile(inputPath);
+    if (acquired) {
+      kepubifyQueue.release();
+    }
   }
 }
 

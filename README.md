@@ -15,7 +15,7 @@ Supported formats: EPUB, MOBI, AZW3, PDF, CBZ, CBR, HTML, TXT, PNG, JPG.
 
 Optional conversions (requires external tools — see below):
 
-- EPUB → KEPUB (Kobo, via kepubify) — better typography and font control
+- EPUB → KEPUB (Kobo, via [kepubify](https://github.com/pgaskin/kepubify)) — better typography and font control. The server uses kepubify's Node build; set `KEPUB_CONVERTER=cli` to use the kepubify binary instead
 - EPUB → MOBI (Kindle, via [kindling](https://github.com/open-greek/kindling)) — Kindle doesn't support EPUB natively. kindling replaces Amazon's discontinued KindleGen, which is still available with `KINDLE_CONVERTER=kindlegen`
 - PDF margin cropping (via pdfCropMargins) — fills more of the small screen
 - Update EPUB metadata from Google Books — patches title, author, publisher, etc. and shows a before/after diff on the download page (requires a `GOOGLE_BOOKS_API_KEY`)
@@ -28,7 +28,7 @@ EPUBs over 512 MiB uncompressed are sent without conversion only. For Kindle, th
 
 - Node.js 26 or later
 - pnpm 12 (see [pnpm installation](https://pnpm.io/installation), or `pnpm self-update` from pnpm 11.10+)
-- _(Optional)_ [kepubify](https://pgaskin.net/kepubify/) in `PATH`
+- _(Optional)_ [kepubify](https://github.com/pgaskin/kepubify) in `PATH`, if `KEPUB_CONVERTER=cli`
 - _(Optional)_ [kindling](https://github.com/open-greek/kindling) in `PATH` (`cargo install kindling-mobi`)
 - _(Optional)_ [KindleGen](http://web.archive.org/web/*/http://kindlegen.s3.amazonaws.com/kindlegen*) in `PATH`, if `KINDLE_CONVERTER=kindlegen`
 - _(Optional)_ [pdfCropMargins](https://github.com/abarker/pdfCropMargins) (`pip install pdfCropMargins`)
@@ -81,6 +81,8 @@ Copy `.env.example` to `.env` to customise these values.
 | `UPLOAD_CLEANUP_INTERVAL_MS` | `3600000`    | How often the orphaned-file cleanup worker runs (ms); defaults to `MAX_EXPIRE_MS`                                                     |
 | `GOOGLE_BOOKS_API_KEY`       | _(unset)_    | Google Books API key for EPUB metadata enrichment; without it the API may rate-limit requests                                         |
 | `KINDLE_CONVERTER`           | `kindling`   | Tool behind the "Kindle format" option: `kindling` or `kindlegen`                                                                     |
+| `KEPUB_CONVERTER`            | `node`       | Tool behind the "Kobo format" option: `node` (the kepubify npm build) or `cli` (the Go binary)                                        |
+| `KEPUB_CONCURRENCY`          | `2`          | How many Kobo conversions may run at once. Each one holds the whole book in memory                                                    |
 
 ## Docker
 

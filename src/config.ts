@@ -34,5 +34,10 @@ export const BOOKDROP_VERSION = /^[\w.+-]{1,64}$/.test(process.env.BOOKDROP_VERS
 export const SSE_MAX_DURATION_MS = envInt('SSE_MAX_DURATION_MS', 30 * 60_000);
 export const KINDLE_CONVERTER =
   process.env.KINDLE_CONVERTER?.trim().toLowerCase() === 'kindlegen' ? 'kindlegen' : 'kindling';
+// `cli` runs the Go kepubify binary; anything else uses the npm build.
+export const KEPUB_CONVERTER =
+  process.env.KEPUB_CONVERTER?.trim().toLowerCase() === 'cli' ? 'cli' : 'node';
+// Each npm conversion holds the whole book in memory. One is the floor so a bad value cannot stall the queue.
+export const KEPUB_CONCURRENCY = Math.max(1, envInt('KEPUB_CONCURRENCY', 2));
 export const SSE_HEARTBEAT_MS = envInt('SSE_HEARTBEAT_MS', 25_000);
 export const UPLOAD_CLEANUP_INTERVAL_MS = envInt('UPLOAD_CLEANUP_INTERVAL_MS', MAX_EXPIRE_MS);

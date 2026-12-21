@@ -122,6 +122,18 @@ describe('expireKey', () => {
     assert.strictEqual(keys.has('ZZZZ'), false);
   });
 
+  it('leaves the key in place while an upload is still in progress', () => {
+    const keys = new Map<string, KeyInfo>();
+    const info = makeKeyInfo({ pendingUploads: 1 });
+    keys.set('ZZZZ', info);
+    expireKey('ZZZZ', keys);
+    mock.timers.tick(EXPIRE_DELAY_MS + 1);
+    assert.ok(keys.has('ZZZZ'));
+    info.pendingUploads = 0;
+    mock.timers.tick(EXPIRE_DELAY_MS);
+    assert.strictEqual(keys.has('ZZZZ'), false);
+  });
+
   it('resets an existing timer when called again', () => {
     const keys = new Map<string, KeyInfo>();
     keys.set('AAAA', makeKeyInfo());

@@ -642,54 +642,38 @@ describe('POST /upload', () => {
     assert.match(res.body.error, /URL limit/i);
   });
 
-  async function withFailingKepubify(fn: () => Promise<void>): Promise<void> {
-    const fakeBinDir = await fs.mkdtemp(path.join(os.tmpdir(), 'fake-kepubify-'));
-    await fs.writeFile(path.join(fakeBinDir, 'kepubify'), '#!/bin/sh\nexit 1\n', { mode: 0o755 });
-    const originalPath = process.env.PATH;
-    process.env.PATH = `${fakeBinDir}${path.delimiter}${originalPath}`;
-    try {
-      await fn();
-    } finally {
-      process.env.PATH = originalPath;
-      await fs.rm(fakeBinDir, { recursive: true, force: true });
-    }
-  }
-
-  it('returns 500 with a generic message when conversion fails', async () => {
+  // An empty zip has no contents list, so kepubify cannot convert it.
+  it('returns 500 with the corrupted-file message when conversion fails', async () => {
     const { app, key } = await generateKey('Kobo/1.0 Test');
-    await withFailingKepubify(async () => {
-      const res = await request(app)
-        .post('/upload')
-        .set('X-Requested-With', 'XMLHttpRequest')
-        .set('User-Agent', 'Kobo/1.0 Test')
-        .field('key', key)
-        .field('kepubify', 'true')
-        .attach('file', await new JSZip().generateAsync({ type: 'nodebuffer' }), {
-          filename: 'book.epub',
-          contentType: 'application/epub+zip',
-        });
-      assert.strictEqual(res.status, 500);
-      assert.strictEqual(
-        res.body.error,
-        'Conversion failed. Try resending the file or repairing it in Calibre.'
-      );
-    });
+    const res = await request(app)
+      .post('/upload')
+      .set('X-Requested-With', 'XMLHttpRequest')
+      .set('User-Agent', 'Kobo/1.0 Test')
+      .field('key', key)
+      .field('kepubify', 'true')
+      .attach('file', await new JSZip().generateAsync({ type: 'nodebuffer' }), {
+        filename: 'book.epub',
+        contentType: 'application/epub+zip',
+      });
+    assert.strictEqual(res.status, 500);
+    assert.strictEqual(
+      res.body.error,
+      'This file is corrupted. Download it again or repair it in Calibre.'
+    );
   });
 
   it('attempts the Kobo conversion for a Kobo whose user-agent is upper-case', async () => {
     const { app, key } = await generateKey('KOBO/1.0 Test');
-    await withFailingKepubify(async () => {
-      const res = await request(app)
-        .post('/upload')
-        .set('X-Requested-With', 'XMLHttpRequest')
-        .field('key', key)
-        .field('kepubify', 'true')
-        .attach('file', await new JSZip().generateAsync({ type: 'nodebuffer' }), {
-          filename: 'book.epub',
-          contentType: 'application/epub+zip',
-        });
-      assert.strictEqual(res.status, 500);
-    });
+    const res = await request(app)
+      .post('/upload')
+      .set('X-Requested-With', 'XMLHttpRequest')
+      .field('key', key)
+      .field('kepubify', 'true')
+      .attach('file', await new JSZip().generateAsync({ type: 'nodebuffer' }), {
+        filename: 'book.epub',
+        contentType: 'application/epub+zip',
+      });
+    assert.strictEqual(res.status, 500);
   });
 
   it('names a Tolino in the success response', async () => {
@@ -1502,7 +1486,17 @@ describe('POST /upload — EPUBs too large to convert or read', () => {
       uploaded: new Date(),
       downloadTimer: null,
     }));
-    const epub = await baseEpub().generateAsync({ type: 'nodebuffer' });
+    // A real KEPUB conversion has to succeed, or the first upload frees its slot before the second arrives.
+    const epub = await baseEpub()
+      .file(
+        'OEBPS/content.opf',
+        '<?xml version="1.0" encoding="utf-8"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="id">urn:uuid:12345678-1234-1234-1234-123456789abc</dc:identifier><dc:title>Test</dc:title><dc:language>en</dc:language></metadata><manifest><item id="ch1" href="ch1.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="ch1"/></spine></package>'
+      )
+      .file(
+        'OEBPS/ch1.xhtml',
+        '<?xml version="1.0" encoding="utf-8"?><html xmlns="http://www.w3.org/1999/xhtml"><head><title>One</title></head><body><p>Hello, world.</p></body></html>'
+      )
+      .generateAsync({ type: 'nodebuffer' });
     const send = () =>
       request(app)
         .post('/upload')
@@ -1511,20 +1505,9 @@ describe('POST /upload — EPUBs too large to convert or read', () => {
         .field('kepubify', 'true')
         .attach('file', epub, { filename: 'book.epub', contentType: 'application/epub+zip' });
 
-    // Conversions must succeed, or the first upload frees its slot before the second arrives.
-    const fakeBinDir = await fs.mkdtemp(path.join(os.tmpdir(), 'fake-kepubify-'));
-    await fs.writeFile(path.join(fakeBinDir, 'kepubify'), '#!/bin/sh\ncp "$5" "$4"\n');
-    await fs.chmod(path.join(fakeBinDir, 'kepubify'), 0o755);
-    const originalPath = process.env.PATH;
-    process.env.PATH = `${fakeBinDir}${path.delimiter}${originalPath}`;
-    try {
-      const statuses = (await Promise.all([send(), send()])).map((r) => r.status);
-      assert.deepStrictEqual(statuses.sort(), [200, 400]);
-      assert.strictEqual(keys.get(key)!.files.length, MAX_FILES_PER_KEY);
-    } finally {
-      process.env.PATH = originalPath;
-      await fs.rm(fakeBinDir, { recursive: true, force: true });
-    }
+    const statuses = (await Promise.all([send(), send()])).map((r) => r.status);
+    assert.deepStrictEqual(statuses.sort(), [200, 400]);
+    assert.strictEqual(keys.get(key)!.files.length, MAX_FILES_PER_KEY);
   });
 
   it('accepts the same EPUBs when no conversion is asked for', async () => {

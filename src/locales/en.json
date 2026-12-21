@@ -200,5 +200,6 @@
   "server.converter.pdfDamaged": "This PDF is damaged or non-standard, so it can’t be cropped. Re-save it with “Print to PDF” and try again.",
   "server.converter.pdfFailed": "PDF cropping failed. Try again or send it without “{option}”.",
   "server.converter.serverError": "Something went wrong on the server. Try again later.",
+  "server.converter.queueBusy": "The server is busy converting other books. Try again in a moment.",
   "server.converter.kindlingTooLarge": "This EPUB is too large to convert for Kindle."
 }
