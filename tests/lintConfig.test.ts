@@ -12,7 +12,11 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 const OXLINT = path.join(ROOT, 'node_modules', '.bin', 'oxlint');
 
 // These scripts load on the e-reader page, which must be plain ES5 (see koboSyntax.test.ts).
-const EREADER_SCRIPTS = ['client/public/download.js', 'client/public/theme.js'];
+const EREADER_SCRIPTS = [
+  'client/public/download.js',
+  'client/public/theme.js',
+  'client/public/i18n.js',
+];
 
 describe('oxlint config for e-reader scripts', () => {
   let tmpDir: string;
