@@ -66,7 +66,7 @@ describe('convertWithKepubify CLI fallback', { concurrency: 1 }, () => {
           assert.ok(err instanceof ConversionError);
           assert.strictEqual(
             err.userMessage,
-            'Conversion failed. Try resending the file or repairing it in Calibre.'
+            'The server is busy converting other books. Try again in a moment.'
           );
           return true;
         }

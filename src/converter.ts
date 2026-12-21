@@ -56,7 +56,10 @@ function spawnProcess(
         ? spawn('choom', ['-n', '1000', '--', ...memoryCap, cmd, ...args], options)
         : spawn(cmd, args, options);
     const timer = setTimeout(() => {
-      proc.kill();
+      // SIGKILL, not SIGTERM. A kepubify conversion runs synchronous WebAssembly, which does not
+      // return to the event loop to handle SIGTERM, so the process would keep its memory after the
+      // queue had already given the slot to the next book.
+      proc.kill('SIGKILL');
       reject(new Error(`${cmd} timed out after ${timeoutMs} ms`));
     }, timeoutMs);
     const appendOutput = (d: Buffer): void => {
@@ -149,6 +152,9 @@ export function failureMessage({ known, otherwise }: Failures, output: string): 
   // choom and prlimit report a converter they can't run as a failure of their own.
   if (/^\S+ spawn error:|failed to execute/.test(output)) {
     return 'Something went wrong on the server. Try again later.';
+  }
+  if (/queue timed out after/.test(output)) {
+    return 'The server is busy converting other books. Try again in a moment.';
   }
   if (/^\S+ (timed out after|was killed by) /.test(output)) {
     return otherwise;
@@ -307,7 +313,7 @@ function limitConcurrency(limit: number): {
           if (index !== -1) {
             waiting.splice(index, 1);
           }
-          reject(new Error(`kepubify timed out after ${timeoutMs} ms`));
+          reject(new Error(`kepubify queue timed out after ${timeoutMs} ms`));
         }, timeoutMs);
         timer.unref();
         waiting.push(start);
@@ -345,16 +351,12 @@ export async function convertWithKepubify(
   timeoutMs = KEPUBIFY_TIMEOUT_MS
 ): Promise<string> {
   const outPath = inputPath.replace(/\.epub$/i, '.kepub.epub');
-  const started = Date.now();
   let acquired = false;
   try {
     await kepubifyQueue.acquire(timeoutMs);
     acquired = true;
-    const remaining = timeoutMs - (Date.now() - started);
-    if (remaining <= 0) {
-      throw new Error(`kepubify timed out after ${timeoutMs} ms`);
-    }
-    await runKepubify(inputPath, outPath, remaining);
+    // The wait has its own deadline. A book that got a slot still gets the full conversion time.
+    await runKepubify(inputPath, outPath, timeoutMs);
     return outPath;
   } catch (err) {
     await deleteFile(outPath);

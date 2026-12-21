@@ -88,6 +88,13 @@ describe('failureMessage', () => {
     );
   });
 
+  it('says the server is busy when a book waited too long for a slot', () => {
+    assert.strictEqual(
+      failureMessage(failures, 'kepubify queue timed out after 55000 ms'),
+      'The server is busy converting other books. Try again in a moment.'
+    );
+  });
+
   it('blames the server when it could not start the converter', () => {
     for (const output of [
       'kepubify spawn error: spawn kepubify ENOENT',
@@ -98,6 +105,15 @@ describe('failureMessage', () => {
         'Something went wrong on the server. Try again later.'
       );
     }
+  });
+});
+
+describe('kepubify version pin', () => {
+  it('uses the same release for the npm package and the Docker fallback binary', async () => {
+    const pkg = JSON.parse(await fs.readFile(new URL('../package.json', import.meta.url), 'utf8'));
+    const dockerfile = await fs.readFile(new URL('../Dockerfile', import.meta.url), 'utf8');
+    const pinned = dockerfile.match(/^ARG KEPUBIFY_VERSION=v(\d+\.\d+\.\d+)$/m)?.[1];
+    assert.strictEqual(pkg.dependencies.kepubify, pinned);
   });
 });
 
