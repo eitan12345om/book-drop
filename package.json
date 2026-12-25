@@ -67,10 +67,10 @@
   "dependencies": {
     "compression": "^1.8.2",
     "express": "^5.3.0",
-    "express-rate-limit": "^8.7.5",
+    "express-rate-limit": "^8.7.6",
     "file-type": "^22.3.0",
     "helmet": "^9.0.0",
-    "i18next": "^27.2.11",
+    "i18next": "^27.2.13",
     "jszip": "^3.10.2",
     "kepubify": "5.1.0",
     "multer": "^2.5.0",
