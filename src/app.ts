@@ -14,8 +14,10 @@ import { serveHtml, makeNotifySSE } from './middleware.js';
 import {
   DOWNLOAD_CLIENT_KEY_PREFIXES,
   UPLOAD_CLIENT_KEY_PREFIXES,
+  detectLocale,
   formatBytes,
   getClientBundle,
+  runWithLocale,
   serializeJsonForHtml,
   t,
 } from './i18n.js';
@@ -57,6 +59,11 @@ export function createApp(options?: { staticDir?: string; viewsDir?: string }) {
   app.use((req, _res, next) => {
     nonceMap.set(req, crypto.randomBytes(16).toString('base64'));
     next();
+  });
+  app.use((req, res, next) => {
+    const locale = detectLocale(req.get('accept-language'));
+    res.locals.locale = locale;
+    runWithLocale(locale, next);
   });
   app.use((_req, res, next) => {
     res.setHeader(

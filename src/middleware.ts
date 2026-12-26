@@ -6,7 +6,7 @@ import { isValidKey, clientNetwork } from './utils.js';
 import { logger } from './logger.js';
 import type { KeyInfo } from './types.js';
 import { RATE_LIMIT_WINDOW_MS } from './config.js';
-import { renderHtmlTemplate, t, type TemplateValues } from './i18n.js';
+import { currentLocale, getDirection, renderHtmlTemplate, t, type TemplateValues } from './i18n.js';
 
 export function makeLimiter(
   max: number,
@@ -40,10 +40,20 @@ export async function serveHtml(
     if (!template.includes('NONCE_PLACEHOLDER')) {
       logger.warn({ file }, 'serveHtml: no NONCE_PLACEHOLDER found — nonce not injected');
     }
-    const content = renderHtmlTemplate(template, {
-      text: options.text,
-      raw: { NONCE_PLACEHOLDER: options.nonce, ...options.raw },
-    });
+    const locale = currentLocale();
+    const content = renderHtmlTemplate(
+      template,
+      {
+        text: {
+          LANG_PLACEHOLDER: locale,
+          DIR_PLACEHOLDER: getDirection(locale),
+          ...options.text,
+        },
+        raw: { NONCE_PLACEHOLDER: options.nonce, ...options.raw },
+      },
+      locale
+    );
+    res.vary('Accept-Language');
     res.set('Cache-Control', 'no-store');
     res.type('html').send(content);
   } catch (err) {
