@@ -41,18 +41,14 @@ export async function serveHtml(
       logger.warn({ file }, 'serveHtml: no NONCE_PLACEHOLDER found — nonce not injected');
     }
     const locale = currentLocale();
-    const content = renderHtmlTemplate(
-      template,
-      {
-        text: {
-          LANG_PLACEHOLDER: locale,
-          DIR_PLACEHOLDER: getDirection(locale),
-          ...options.text,
-        },
-        raw: { NONCE_PLACEHOLDER: options.nonce, ...options.raw },
+    const content = renderHtmlTemplate(template, {
+      text: {
+        LANG_PLACEHOLDER: locale,
+        DIR_PLACEHOLDER: getDirection(locale),
+        ...options.text,
       },
-      locale
-    );
+      raw: { NONCE_PLACEHOLDER: options.nonce, ...options.raw },
+    });
     res.vary('Accept-Language');
     res.set('Cache-Control', 'no-store');
     res.type('html').send(content);
