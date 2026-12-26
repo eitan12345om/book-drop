@@ -1259,7 +1259,7 @@ describe('malformed URLs', () => {
 });
 
 describe('POST /generate — 503 body', () => {
-  it('returns "Server busy" body when MAX_ACTIVE_KEYS is reached', async () => {
+  it('returns user-friendly busy message when MAX_ACTIVE_KEYS is reached', async () => {
     const { app, keys } = createApp();
     const fakeInfo: KeyInfo = {
       created: new Date(),
@@ -1281,7 +1281,7 @@ describe('POST /generate — 503 body', () => {
       .set('User-Agent', 'TestBrowser')
       .set('X-Requested-With', 'XMLHttpRequest');
     assert.strictEqual(res.status, 503);
-    assert.strictEqual(res.text, 'Server busy');
+    assert.strictEqual(res.text, 'The server is busy right now. Please try again later.');
   });
 });
 
