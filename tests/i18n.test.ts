@@ -1,14 +1,23 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
+import express from 'express';
+import multer from 'multer';
+import request from 'supertest';
 import {
+  DEFAULT_LOCALE,
   DOWNLOAD_CLIENT_KEY_PREFIXES,
   UPLOAD_CLIENT_KEY_PREFIXES,
+  currentLocale,
+  detectLocale,
   escapeHtml,
   formatBytes,
   getClientBundle,
+  getDirection,
   renderHtmlTemplate,
+  runWithLocale,
   serializeJsonForHtml,
   t,
   tc,
@@ -66,6 +75,111 @@ function literalKeys(text: string): string[] {
 function htmlTokenKeys(text: string): string[] {
   return [...text.matchAll(HTML_TOKEN)].map((m) => m[1]);
 }
+
+describe('detectLocale()', () => {
+  const supported = ['en', 'he', 'fr', 'zh-CN'] as const;
+  const app = express();
+  app.get('/', (req, res) => {
+    res.json({ locale: detectLocale(req, supported) });
+  });
+
+  async function negotiate(header?: string): Promise<string> {
+    const req = request(app).get('/');
+    if (header !== undefined) {
+      req.set('Accept-Language', header);
+    }
+    const res = await req;
+    return res.body.locale as string;
+  }
+
+  it('falls back to DEFAULT_LOCALE when header is missing or empty', async () => {
+    assert.equal(await negotiate(), DEFAULT_LOCALE);
+    assert.equal(await negotiate(''), DEFAULT_LOCALE);
+  });
+
+  it('matches exact tags case-insensitively and preserves canonical casing', async () => {
+    assert.equal(await negotiate('zh-cn, en;q=0.8'), 'zh-CN');
+    assert.equal(await negotiate('HE'), 'he');
+  });
+
+  it('falls back to primary language subtag', async () => {
+    assert.equal(await negotiate('he-IL,en-US;q=0.9'), 'he');
+    assert.equal(await negotiate('fr-CA'), 'fr');
+  });
+
+  it('respects user fallback when regional variant is unsupported', async () => {
+    assert.equal(await negotiate('zh-TW,en;q=0.8'), 'en');
+  });
+
+  it('respects quality weights and ignores q=0', async () => {
+    assert.equal(await negotiate('de;q=0.9, fr;q=0.7, he;q=0.8'), 'he');
+    assert.equal(await negotiate('he;q=0, fr;q=0.5'), 'fr');
+  });
+
+  it('falls back to DEFAULT_LOCALE when no language matches', async () => {
+    assert.equal(await negotiate('de-DE, es;q=0.8'), DEFAULT_LOCALE);
+    assert.equal(await negotiate('*'), DEFAULT_LOCALE);
+  });
+});
+
+describe('getDirection()', () => {
+  it('returns rtl for RTL languages and ltr otherwise', () => {
+    assert.equal(getDirection('en'), 'ltr');
+    assert.equal(getDirection('en-US'), 'ltr');
+    assert.equal(getDirection('he'), 'rtl');
+    assert.equal(getDirection('he-IL'), 'rtl');
+    assert.equal(getDirection('ar-SA'), 'rtl');
+    assert.equal(getDirection('fa'), 'rtl');
+  });
+});
+
+describe('runWithLocale() and currentLocale()', () => {
+  it('defaults to DEFAULT_LOCALE outside a request context', () => {
+    assert.equal(currentLocale(), DEFAULT_LOCALE);
+  });
+
+  it('propagates locale across async boundaries', async () => {
+    const seen = await runWithLocale('he', async () => {
+      await Promise.resolve();
+      return currentLocale();
+    });
+    assert.equal(seen, 'he');
+    assert.equal(currentLocale(), DEFAULT_LOCALE);
+  });
+
+  it('preserves locale across multer diskStorage uploads', async () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'bookdrop-i18n-'));
+    try {
+      const app = express();
+      app.use((_req, _res, next) => runWithLocale('he', next));
+      const seen: { filter?: string; handler?: string } = {};
+      const upload = multer({
+        storage: multer.diskStorage({
+          destination: (_req, _file, cb) => cb(null, tmpDir),
+          filename: (_req, _file, cb) => cb(null, 'test.epub'),
+        }),
+        fileFilter: (_req, _file, cb) => {
+          seen.filter = currentLocale();
+          cb(null, true);
+        },
+      }).single('file');
+      app.post('/upload', (req, res) => {
+        upload(req, res, () => {
+          seen.handler = currentLocale();
+          res.json(seen);
+        });
+      });
+
+      const res = await request(app)
+        .post('/upload')
+        .attach('file', Buffer.from('hello'), 'book.epub');
+      assert.equal(res.status, 200);
+      assert.deepEqual(res.body, { filter: 'he', handler: 'he' });
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+});
 
 describe('t()', () => {
   it('returns the English message for a known key', () => {

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="LANG_PLACEHOLDER" dir="DIR_PLACEHOLDER">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -145,6 +145,7 @@
             id="keyinput"
             name="key"
             type="text"
+            dir="ltr"
             class="key-input"
             inputmode="text"
             autocomplete="off"
@@ -176,7 +177,7 @@
               </span>
               <span id="zone-selected" class="hidden">
                 <span class="zone-file-info">
-                  <span class="zone-file-name" id="zone-file-name"></span>
+                  <span class="zone-file-name" id="zone-file-name" dir="auto"></span>
                   <span class="zone-file-size" id="zone-file-size"></span>
                 </span>
                 <span class="visually-hidden">{{t:upload.dropzone.chooseDifferent}}</span>
@@ -219,6 +220,7 @@
             id="urlinput"
             name="url"
             type="url"
+            dir="ltr"
             inputmode="url"
             class="url-input"
             placeholder="https://"
@@ -270,7 +272,7 @@
       </details>
 
       <footer class="page-footer">
-        <span>{{t:upload.footer.receiveAt}} <a id="page-url" href=""></a></span>
+        <span>{{t:upload.footer.receiveAt}} <a id="page-url" dir="ltr" href=""></a></span>
         <span>
           {{t:upload.footer.poweredBy}}
           <a href="https://pgaskin.net/kepubify/" target="_blank" rel="noopener noreferrer"

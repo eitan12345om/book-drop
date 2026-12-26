@@ -1,3 +1,5 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
+import type express from 'express';
 import i18next from 'i18next';
 import defaultCatalog from './locales/en.json' with { type: 'json' };
 
@@ -11,9 +13,45 @@ export type PluralGroup = GroupOf<MessageKey>;
 type Messages = Readonly<Record<string, string>>;
 export type Params = Record<string, string | number>;
 
+export const DEFAULT_LOCALE = 'en' as const;
+export const SUPPORTED_LOCALES = [DEFAULT_LOCALE] as const;
+export type Direction = 'ltr' | 'rtl';
+
+const RTL_LOCALES = new Set(['ar', 'fa', 'he', 'ps', 'sd', 'ug', 'ur', 'yi']);
+
+export function getDirection(locale: string): Direction {
+  const primary = locale.split('-')[0].toLowerCase();
+  return RTL_LOCALES.has(primary) ? 'rtl' : 'ltr';
+}
+
+/**
+ * Picks the best matching locale from the request's `Accept-Language` header,
+ * falling back to `DEFAULT_LOCALE`.
+ */
+export function detectLocale(
+  req: Pick<express.Request, 'acceptsLanguages'>,
+  supported: readonly string[] = SUPPORTED_LOCALES
+): string {
+  if (supported.length === 0) {
+    return DEFAULT_LOCALE;
+  }
+  return req.acceptsLanguages([...supported]) || DEFAULT_LOCALE;
+}
+
+const localeStorage = new AsyncLocalStorage<string>();
+
+export function runWithLocale<T>(locale: string, fn: () => T): T {
+  return localeStorage.run(locale, fn);
+}
+
+export function currentLocale(): string {
+  return localeStorage.getStore() ?? DEFAULT_LOCALE;
+}
+
 const i18n = i18next.createInstance();
 void i18n.init({
-  lng: 'en',
+  lng: DEFAULT_LOCALE,
+  fallbackLng: DEFAULT_LOCALE,
   initAsync: false,
   keySeparator: false,
   nsSeparator: false,
@@ -22,7 +60,8 @@ void i18n.init({
 });
 
 export function t(key: MessageKey, params?: Params): string {
-  return params ? i18n.t(key, params) : i18n.t(key);
+  const lng = currentLocale();
+  return params ? i18n.t(key, { ...params, lng }) : i18n.t(key, { lng });
 }
 
 /**
@@ -67,11 +106,12 @@ export const DOWNLOAD_CLIENT_KEY_PREFIXES = [
 
 /** Copies the catalog entries whose keys start with one of `prefixes`, for the client. */
 export function getClientBundle(prefixes: readonly string[]): Messages {
-  const catalog = i18n.getResourceBundle('en', 'translation') as Messages;
+  const catalog = i18n.getResourceBundle(currentLocale(), 'translation') as Messages | undefined;
+  const source = catalog ?? (i18n.getResourceBundle(DEFAULT_LOCALE, 'translation') as Messages);
   const bundle: Record<string, string> = {};
-  for (const key of Object.keys(catalog)) {
+  for (const key of Object.keys(source)) {
     if (prefixes.some((p) => key.startsWith(p))) {
-      bundle[key] = catalog[key];
+      bundle[key] = source[key];
     }
   }
   return bundle;

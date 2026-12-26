@@ -185,6 +185,11 @@
     display: block;
     margin: 0 auto;
   }
+
+  [dir='rtl'] & {
+    border-left: none;
+    @include m.theme-border('border', 1px, solid, 'right');
+  }
 }
 
 .metadata-diff {
@@ -217,6 +222,12 @@
 
 .metadata-arrow {
   @include m.theme-prop(color, 'text-muted');
+
+  [dir='rtl'] & {
+    display: inline-block;
+    -webkit-transform: scaleX(-1);
+    transform: scaleX(-1);
+  }
 }
 
 .metadata-after {
