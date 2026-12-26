@@ -1,4 +1,5 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
+import type express from 'express';
 import i18next from 'i18next';
 import defaultCatalog from './locales/en.json' with { type: 'json' };
 
@@ -14,7 +15,6 @@ export type Params = Record<string, string | number>;
 
 export const DEFAULT_LOCALE = 'en' as const;
 export const SUPPORTED_LOCALES = [DEFAULT_LOCALE] as const;
-export type Locale = (typeof SUPPORTED_LOCALES)[number];
 export type Direction = 'ltr' | 'rtl';
 
 const RTL_LOCALES = new Set(['ar', 'fa', 'he', 'ps', 'sd', 'ug', 'ur', 'yi']);
@@ -25,73 +25,17 @@ export function getDirection(locale: string): Direction {
 }
 
 /**
- * Picks the best matching locale from an HTTP `Accept-Language` header.
- * Matches exact tags first, then primary language subtags, falling back to `DEFAULT_LOCALE`.
+ * Picks the best matching locale from the request's `Accept-Language` header,
+ * falling back to `DEFAULT_LOCALE`.
  */
 export function detectLocale(
-  acceptLanguage: string | undefined,
+  req: Pick<express.Request, 'acceptsLanguages'>,
   supported: readonly string[] = SUPPORTED_LOCALES
 ): string {
-  if (!acceptLanguage || supported.length === 0) {
+  if (supported.length === 0) {
     return DEFAULT_LOCALE;
   }
-
-  const supportedByLower = new Map<string, string>();
-  const supportedByPrimary = new Map<string, string>();
-  for (const tag of supported) {
-    const lower = tag.toLowerCase();
-    supportedByLower.set(lower, tag);
-    const primary = lower.split('-')[0];
-    if (!supportedByPrimary.has(primary)) {
-      supportedByPrimary.set(primary, tag);
-    }
-  }
-
-  const preferences: { tag: string; q: number; index: number }[] = [];
-  const parts = acceptLanguage.split(',');
-  for (let i = 0; i < parts.length; i++) {
-    const raw = parts[i].trim();
-    if (!raw) {
-      continue;
-    }
-    const [tagPart, ...paramParts] = raw.split(';');
-    const tag = tagPart.trim().toLowerCase();
-    if (!tag || tag === '*') {
-      continue;
-    }
-    let q = 1;
-    let invalidQ = false;
-    for (const param of paramParts) {
-      const [k, v] = param.split('=');
-      if (k && k.trim().toLowerCase() === 'q') {
-        const parsed = Number(v?.trim());
-        if (Number.isNaN(parsed) || parsed < 0 || parsed > 1) {
-          invalidQ = true;
-        } else {
-          q = parsed;
-        }
-      }
-    }
-    if (invalidQ || q <= 0) {
-      continue;
-    }
-    preferences.push({ tag, q, index: i });
-  }
-
-  preferences.sort((a, b) => b.q - a.q || a.index - b.index);
-
-  for (const { tag } of preferences) {
-    const exact = supportedByLower.get(tag);
-    if (exact) {
-      return exact;
-    }
-    const primary = supportedByPrimary.get(tag.split('-')[0]);
-    if (primary) {
-      return primary;
-    }
-  }
-
-  return DEFAULT_LOCALE;
+  return req.acceptsLanguages([...supported]) || DEFAULT_LOCALE;
 }
 
 const localeStorage = new AsyncLocalStorage<string>();
@@ -115,30 +59,26 @@ void i18n.init({
   resources: { en: { translation: defaultCatalog } },
 });
 
-export function t(key: MessageKey, params?: Params, locale: string = currentLocale()): string {
-  return params ? i18n.t(key, { ...params, lng: locale }) : i18n.t(key, { lng: locale });
+export function t(key: MessageKey, params?: Params): string {
+  const lng = currentLocale();
+  return params ? i18n.t(key, { ...params, lng }) : i18n.t(key, { lng });
 }
 
 /**
  * Plural message: `group.one` when `count` is 1, otherwise `group.other`. English needs only
  * these two forms. `{count}` is always available to the template.
  */
-export function tc(
-  group: PluralGroup,
-  count: number,
-  params?: Params,
-  locale: string = currentLocale()
-): string {
+export function tc(group: PluralGroup, count: number, params?: Params): string {
   const key = count === 1 ? `${group}.one` : `${group}.other`;
-  return t(key as MessageKey, { ...params, count }, locale);
+  return t(key as MessageKey, { ...params, count });
 }
 
 /** Byte counts for display, e.g. "100 MB", "2.5 MB", "1 KB". */
-export function formatBytes(bytes: number, locale: string = currentLocale()): string {
+export function formatBytes(bytes: number): string {
   if (bytes >= 1024 * 1024) {
-    return `${+(bytes / (1024 * 1024)).toFixed(1)} ${t('common.unit.mb', undefined, locale)}`;
+    return `${+(bytes / (1024 * 1024)).toFixed(1)} ${t('common.unit.mb')}`;
   }
-  return `${Math.ceil(bytes / 1024)} ${t('common.unit.kb', undefined, locale)}`;
+  return `${Math.ceil(bytes / 1024)} ${t('common.unit.kb')}`;
 }
 
 /** Keys the upload page's client scripts read through `window.t` / `window.tc`. */
@@ -165,19 +105,13 @@ export const DOWNLOAD_CLIENT_KEY_PREFIXES = [
 ] as const;
 
 /** Copies the catalog entries whose keys start with one of `prefixes`, for the client. */
-export function getClientBundle(
-  prefixes: readonly string[],
-  locale: string = currentLocale()
-): Messages {
-  const fallback = i18n.getResourceBundle(DEFAULT_LOCALE, 'translation') as Messages;
-  const localized =
-    locale === DEFAULT_LOCALE
-      ? fallback
-      : ((i18n.getResourceBundle(locale, 'translation') as Messages | undefined) ?? fallback);
+export function getClientBundle(prefixes: readonly string[]): Messages {
+  const catalog = i18n.getResourceBundle(currentLocale(), 'translation') as Messages | undefined;
+  const source = catalog ?? (i18n.getResourceBundle(DEFAULT_LOCALE, 'translation') as Messages);
   const bundle: Record<string, string> = {};
-  for (const key of Object.keys(fallback)) {
+  for (const key of Object.keys(source)) {
     if (prefixes.some((p) => key.startsWith(p))) {
-      bundle[key] = Object.hasOwn(localized, key) ? localized[key] : fallback[key];
+      bundle[key] = source[key];
     }
   }
   return bundle;
@@ -218,11 +152,7 @@ const TEMPLATE_TOKEN = /\{\{(t|tJson|h):([a-zA-Z0-9_.]+)\}\}|\b([A-Z][A-Z0-9_]*_
  * Fills a page template in a single pass. Substituted values are never rescanned, so a
  * translation that contains a token-like string cannot inject another value.
  */
-export function renderHtmlTemplate(
-  raw: string,
-  values: TemplateValues = {},
-  locale: string = currentLocale()
-): string {
+export function renderHtmlTemplate(raw: string, values: TemplateValues = {}): string {
   const text = values.text ?? {};
   const verbatim = values.raw ?? {};
   return raw.replace(TEMPLATE_TOKEN, (match, kind?: string, key?: string, placeholder?: string) => {
@@ -235,7 +165,7 @@ export function renderHtmlTemplate(
       }
       return match;
     }
-    const message = t(key as MessageKey, undefined, locale);
+    const message = t(key as MessageKey);
     if (kind === 'tJson') {
       return serializeJsonForHtml(message).slice(1, -1);
     }

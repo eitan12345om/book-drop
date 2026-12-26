@@ -60,10 +60,8 @@ export function createApp(options?: { staticDir?: string; viewsDir?: string }) {
     nonceMap.set(req, crypto.randomBytes(16).toString('base64'));
     next();
   });
-  app.use((req, res, next) => {
-    const locale = detectLocale(req.get('accept-language'));
-    res.locals.locale = locale;
-    runWithLocale(locale, next);
+  app.use((req, _res, next) => {
+    runWithLocale(detectLocale(req), next);
   });
   app.use((_req, res, next) => {
     res.setHeader(
