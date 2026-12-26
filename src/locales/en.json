@@ -171,7 +171,7 @@
   "server.error.invalidKeyFormat": "Invalid key format.",
   "server.error.unknownKey": "Unknown key.",
   "server.error.unknownKeyWithValue": "Unknown key: {key}",
-  "server.error.serverBusy": "Server busy",
+  "server.error.serverBusy": "The server is busy right now. Please try again later.",
   "server.error.tooManyActiveSessions": "Too many active sessions",
   "server.error.fileNotFound": "File not found",
   "server.error.tooManyRequests": "Too many requests, please try again later.",
