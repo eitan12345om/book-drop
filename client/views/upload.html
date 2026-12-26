@@ -138,7 +138,7 @@
       </header>
 
       <form id="upload-form" class="upload-layout" novalidate>
-        <div class="upload-col-main">
+        <div class="upload-primary">
           <div class="card">
             <h2 class="card-title">{{t:upload.key.title}}</h2>
             <label for="keyinput" class="field-label">{{t:upload.key.label}}</label>
@@ -227,52 +227,50 @@
             />
             <p class="hint">{{t:upload.url.hint}}</p>
           </div>
+        </div>
 
-          <div class="upload-actions">
-            <button type="submit" id="submit-btn" class="btn-primary" disabled>
-              {{t:upload.submit}}
-            </button>
+        <div class="card upload-options">
+          <h2 class="card-title">{{t:upload.section.options}}</h2>
+          <div
+            id="options-grid"
+            class="options-grid"
+            role="group"
+            aria-label="{{t:upload.section.options}}"
+          ></div>
+          <p id="options-note" class="hint hidden" aria-live="polite"></p>
+        </div>
 
-            <div
-              id="status-msg"
-              role="status"
-              aria-live="polite"
-              tabindex="-1"
-              class="status-msg hidden"
-            ></div>
-            <div
-              id="progress-wrap"
-              role="progressbar"
-              aria-valuemin="0"
-              aria-valuemax="100"
-              aria-valuenow="0"
-              aria-label="{{t:upload.progress.ariaLabel}}"
-              class="progress-wrap hidden"
-            >
-              <div id="progress-fill" class="progress-fill"></div>
-            </div>
+        <div class="upload-actions">
+          <button type="submit" id="submit-btn" class="btn-primary" disabled>
+            {{t:upload.submit}}
+          </button>
+
+          <div
+            id="status-msg"
+            role="status"
+            aria-live="polite"
+            tabindex="-1"
+            class="status-msg hidden"
+          ></div>
+          <div
+            id="progress-wrap"
+            role="progressbar"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            aria-valuenow="0"
+            aria-label="{{t:upload.progress.ariaLabel}}"
+            class="progress-wrap hidden"
+          >
+            <div id="progress-fill" class="progress-fill"></div>
           </div>
         </div>
 
-        <div class="upload-col-side">
-          <div class="card upload-options">
-            <h2 class="card-title">{{t:upload.section.options}}</h2>
-            <div
-              id="options-grid"
-              class="options-grid"
-              role="group"
-              aria-label="{{t:upload.section.options}}"
-            ></div>
-            <p id="options-note" class="hint hidden" aria-live="polite"></p>
-          </div>
-
-          <details id="history" class="card hidden">
-            <summary class="history-summary">
-              {{t:upload.history.summary}}<span class="history-chevron" aria-hidden="true"></span>
-            </summary>
-            <ul id="history-list" class="history-list"></ul>
-          </details>
-        </div>
+        <details id="history" class="card hidden">
+          <summary class="history-summary">
+            {{t:upload.history.summary}}<span class="history-chevron" aria-hidden="true"></span>
+          </summary>
+          <ul id="history-list" class="history-list"></ul>
+        </details>
       </form>
 
       <footer class="page-footer">
