@@ -159,11 +159,6 @@
   border: none;
   @include m.theme-border('border', 1px, solid, 'left');
   background: transparent;
-
-  [dir='rtl'] & {
-    border-left: none;
-    @include m.theme-border('border', 1px, solid, 'right');
-  }
   @include m.theme-prop(color, 'text-muted');
   padding: 0;
   transition: background t.$duration;
@@ -189,6 +184,11 @@
     height: 1rem;
     display: block;
     margin: 0 auto;
+  }
+
+  [dir='rtl'] & {
+    border-left: none;
+    @include m.theme-border('border', 1px, solid, 'right');
   }
 }
 

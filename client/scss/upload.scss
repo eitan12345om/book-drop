@@ -634,11 +634,6 @@ details#history {
   position: absolute;
   top: 0.6rem;
   right: 0.6rem;
-
-  [dir='rtl'] & {
-    right: auto;
-    left: 0.6rem;
-  }
   width: 2rem;
   height: 2rem;
   padding: 0;
@@ -662,6 +657,11 @@ details#history {
   &:hover {
     @include m.theme-prop(background, 'border');
     @include m.theme-prop(color, 'text');
+  }
+
+  [dir='rtl'] & {
+    right: auto;
+    left: 0.6rem;
   }
 }
 
