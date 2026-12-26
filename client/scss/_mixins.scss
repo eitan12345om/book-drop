@@ -36,6 +36,11 @@
   > * + * {
     margin-left: $size;
   }
+
+  [dir='rtl'] & > * + * {
+    margin-left: 0;
+    margin-right: $size;
+  }
 }
 
 @mixin flex-gap-col($size) {
