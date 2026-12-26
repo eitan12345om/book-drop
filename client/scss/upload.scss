@@ -1,6 +1,60 @@
 @use 'tokens' as t;
 @use 'mixins' as m;
 
+// Mobile / narrow screens keep the single-column order:
+// Key -> Files -> URL -> Options -> Submit/Status -> Recently sent.
+.upload-layout {
+  display: flex;
+  flex-direction: column;
+}
+
+.upload-col-main,
+.upload-col-side {
+  display: contents;
+}
+
+.upload-options {
+  order: 1;
+}
+
+.upload-actions {
+  order: 2;
+}
+
+details#history {
+  order: 3;
+}
+
+@supports (display: grid) {
+  @include m.breakpoint-up('lg') {
+    .wrapper {
+      max-width: 1020px;
+    }
+
+    .upload-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      gap: 1.25rem;
+      align-items: start;
+    }
+
+    .upload-col-main,
+    .upload-col-side {
+      display: block;
+    }
+
+    .upload-options,
+    .upload-actions,
+    details#history {
+      order: 0;
+    }
+
+    .upload-col-side .options-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+}
+
 .field-label {
   display: block;
   font-size: t.$font-base;

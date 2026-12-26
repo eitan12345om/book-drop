@@ -137,137 +137,143 @@
         </div>
       </header>
 
-      <form id="upload-form" novalidate>
-        <div class="card">
-          <h2 class="card-title">{{t:upload.key.title}}</h2>
-          <label for="keyinput" class="field-label">{{t:upload.key.label}}</label>
-          <input
-            id="keyinput"
-            name="key"
-            type="text"
-            class="key-input"
-            inputmode="text"
-            autocomplete="off"
-            autocorrect="off"
-            autocapitalize="characters"
-            spellcheck="false"
-            maxlength="4"
-            pattern="[a-zA-Z0-9]{4}"
-            placeholder="––––"
-            required
-            aria-required="true"
-            aria-describedby="key-hint"
-          />
-          <p class="hint" id="key-hint">{{t:upload.key.hint}}</p>
-        </div>
-
-        <div class="card">
-          <h2 class="card-title">{{t:upload.files.title}}</h2>
-          <div id="drop-zone" class="zone">
-            <button
-              id="zone-pick"
-              class="zone-pick"
-              type="button"
-              aria-describedby="zone-formats zone-limit"
-            >
-              <span id="zone-empty">
-                <span class="zone-icon" aria-hidden="true">📚</span>
-                <span class="zone-label">{{h:upload.dropzone.label}}</span>
-              </span>
-              <span id="zone-selected" class="hidden">
-                <span class="zone-file-info">
-                  <span class="zone-file-name" id="zone-file-name"></span>
-                  <span class="zone-file-size" id="zone-file-size"></span>
-                </span>
-                <span class="visually-hidden">{{t:upload.dropzone.chooseDifferent}}</span>
-              </span>
-            </button>
-            <p class="zone-formats" id="zone-formats">
-              EPUB · MOBI · AZW3 · PDF · TXT · CBZ · CBR · PNG · JPG
-            </p>
-            <p class="zone-formats" id="zone-limit">MAX_FILE_SIZE_LIMIT_TEXT_PLACEHOLDER</p>
-            <button
-              id="zone-clear-btn"
-              class="btn-secondary zone-clear-btn"
-              aria-label="{{t:upload.dropzone.clearAriaLabel}}"
-              type="button"
-            >
-              {{t:upload.dropzone.clear}}
-            </button>
-            <p id="zone-announce" class="visually-hidden" aria-live="polite"></p>
+      <form id="upload-form" class="upload-layout" novalidate>
+        <div class="upload-col-main">
+          <div class="card">
+            <h2 class="card-title">{{t:upload.key.title}}</h2>
+            <label for="keyinput" class="field-label">{{t:upload.key.label}}</label>
+            <input
+              id="keyinput"
+              name="key"
+              type="text"
+              class="key-input"
+              inputmode="text"
+              autocomplete="off"
+              autocorrect="off"
+              autocapitalize="characters"
+              spellcheck="false"
+              maxlength="4"
+              pattern="[a-zA-Z0-9]{4}"
+              placeholder="––––"
+              required
+              aria-required="true"
+              aria-describedby="key-hint"
+            />
+            <p class="hint" id="key-hint">{{t:upload.key.hint}}</p>
           </div>
-          <ul
-            id="file-queue"
-            class="file-queue hidden"
-            aria-label="{{t:upload.files.queueAriaLabel}}"
-          ></ul>
-        </div>
-        <input
-          id="file-input"
-          type="file"
-          name="file"
-          class="hidden"
-          aria-hidden="true"
-          tabindex="-1"
-          multiple
-        />
 
-        <div class="card">
-          <h2 class="card-title">{{t:upload.url.title}}</h2>
-          <label for="urlinput" class="field-label">{{t:upload.url.label}}</label>
+          <div class="card">
+            <h2 class="card-title">{{t:upload.files.title}}</h2>
+            <div id="drop-zone" class="zone">
+              <button
+                id="zone-pick"
+                class="zone-pick"
+                type="button"
+                aria-describedby="zone-formats zone-limit"
+              >
+                <span id="zone-empty">
+                  <span class="zone-icon" aria-hidden="true">📚</span>
+                  <span class="zone-label">{{h:upload.dropzone.label}}</span>
+                </span>
+                <span id="zone-selected" class="hidden">
+                  <span class="zone-file-info">
+                    <span class="zone-file-name" id="zone-file-name"></span>
+                    <span class="zone-file-size" id="zone-file-size"></span>
+                  </span>
+                  <span class="visually-hidden">{{t:upload.dropzone.chooseDifferent}}</span>
+                </span>
+              </button>
+              <p class="zone-formats" id="zone-formats">
+                EPUB · MOBI · AZW3 · PDF · TXT · CBZ · CBR · PNG · JPG
+              </p>
+              <p class="zone-formats" id="zone-limit">MAX_FILE_SIZE_LIMIT_TEXT_PLACEHOLDER</p>
+              <button
+                id="zone-clear-btn"
+                class="btn-secondary zone-clear-btn"
+                aria-label="{{t:upload.dropzone.clearAriaLabel}}"
+                type="button"
+              >
+                {{t:upload.dropzone.clear}}
+              </button>
+              <p id="zone-announce" class="visually-hidden" aria-live="polite"></p>
+            </div>
+            <ul
+              id="file-queue"
+              class="file-queue hidden"
+              aria-label="{{t:upload.files.queueAriaLabel}}"
+            ></ul>
+          </div>
           <input
-            id="urlinput"
-            name="url"
-            type="url"
-            inputmode="url"
-            class="url-input"
-            placeholder="https://"
-            autocomplete="off"
+            id="file-input"
+            type="file"
+            name="file"
+            class="hidden"
+            aria-hidden="true"
+            tabindex="-1"
+            multiple
           />
-          <p class="hint">{{t:upload.url.hint}}</p>
+
+          <div class="card">
+            <h2 class="card-title">{{t:upload.url.title}}</h2>
+            <label for="urlinput" class="field-label">{{t:upload.url.label}}</label>
+            <input
+              id="urlinput"
+              name="url"
+              type="url"
+              inputmode="url"
+              class="url-input"
+              placeholder="https://"
+              autocomplete="off"
+            />
+            <p class="hint">{{t:upload.url.hint}}</p>
+          </div>
+
+          <div class="upload-actions">
+            <button type="submit" id="submit-btn" class="btn-primary" disabled>
+              {{t:upload.submit}}
+            </button>
+
+            <div
+              id="status-msg"
+              role="status"
+              aria-live="polite"
+              tabindex="-1"
+              class="status-msg hidden"
+            ></div>
+            <div
+              id="progress-wrap"
+              role="progressbar"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              aria-valuenow="0"
+              aria-label="{{t:upload.progress.ariaLabel}}"
+              class="progress-wrap hidden"
+            >
+              <div id="progress-fill" class="progress-fill"></div>
+            </div>
+          </div>
         </div>
 
-        <div class="card">
-          <h2 class="card-title">{{t:upload.section.options}}</h2>
-          <div
-            id="options-grid"
-            class="options-grid"
-            role="group"
-            aria-label="{{t:upload.section.options}}"
-          ></div>
-          <p id="options-note" class="hint hidden" aria-live="polite"></p>
-        </div>
+        <div class="upload-col-side">
+          <div class="card upload-options">
+            <h2 class="card-title">{{t:upload.section.options}}</h2>
+            <div
+              id="options-grid"
+              class="options-grid"
+              role="group"
+              aria-label="{{t:upload.section.options}}"
+            ></div>
+            <p id="options-note" class="hint hidden" aria-live="polite"></p>
+          </div>
 
-        <button type="submit" id="submit-btn" class="btn-primary" disabled>
-          {{t:upload.submit}}
-        </button>
-
-        <div
-          id="status-msg"
-          role="status"
-          aria-live="polite"
-          tabindex="-1"
-          class="status-msg hidden"
-        ></div>
-        <div
-          id="progress-wrap"
-          role="progressbar"
-          aria-valuemin="0"
-          aria-valuemax="100"
-          aria-valuenow="0"
-          aria-label="{{t:upload.progress.ariaLabel}}"
-          class="progress-wrap hidden"
-        >
-          <div id="progress-fill" class="progress-fill"></div>
+          <details id="history" class="card hidden">
+            <summary class="history-summary">
+              {{t:upload.history.summary}}<span class="history-chevron" aria-hidden="true"></span>
+            </summary>
+            <ul id="history-list" class="history-list"></ul>
+          </details>
         </div>
       </form>
-
-      <details id="history" class="card hidden">
-        <summary class="history-summary">
-          {{t:upload.history.summary}}<span class="history-chevron" aria-hidden="true"></span>
-        </summary>
-        <ul id="history-list" class="history-list"></ul>
-      </details>
 
       <footer class="page-footer">
         <span>{{t:upload.footer.receiveAt}} <a id="page-url" href=""></a></span>
