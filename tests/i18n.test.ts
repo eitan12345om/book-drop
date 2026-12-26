@@ -3,12 +3,17 @@ import assert from 'node:assert/strict';
 import fs from 'fs';
 import path from 'path';
 import {
+  DEFAULT_LOCALE,
   DOWNLOAD_CLIENT_KEY_PREFIXES,
   UPLOAD_CLIENT_KEY_PREFIXES,
+  currentLocale,
+  detectLocale,
   escapeHtml,
   formatBytes,
   getClientBundle,
+  getDirection,
   renderHtmlTemplate,
+  runWithLocale,
   serializeJsonForHtml,
   t,
   tc,
@@ -66,6 +71,63 @@ function literalKeys(text: string): string[] {
 function htmlTokenKeys(text: string): string[] {
   return [...text.matchAll(HTML_TOKEN)].map((m) => m[1]);
 }
+
+describe('detectLocale()', () => {
+  const supported = ['en', 'he', 'fr', 'zh-CN'] as const;
+
+  it('falls back to DEFAULT_LOCALE when header is missing or empty', () => {
+    assert.equal(detectLocale(undefined, supported), DEFAULT_LOCALE);
+    assert.equal(detectLocale('', supported), DEFAULT_LOCALE);
+    assert.equal(detectLocale('   ', supported), DEFAULT_LOCALE);
+  });
+
+  it('matches exact tags case-insensitively and preserves canonical casing', () => {
+    assert.equal(detectLocale('zh-cn, en;q=0.8', supported), 'zh-CN');
+    assert.equal(detectLocale('HE', supported), 'he');
+  });
+
+  it('falls back to primary language subtag', () => {
+    assert.equal(detectLocale('he-IL,en-US;q=0.9', supported), 'he');
+    assert.equal(detectLocale('fr-CA', supported), 'fr');
+  });
+
+  it('respects quality weights and ignores q=0 or invalid q values', () => {
+    assert.equal(detectLocale('de;q=0.9, fr;q=0.7, he;q=0.8', supported), 'he');
+    assert.equal(detectLocale('he;q=0, fr;q=0.5', supported), 'fr');
+    assert.equal(detectLocale('he;q=invalid, fr;q=0.5', supported), 'fr');
+  });
+
+  it('falls back to DEFAULT_LOCALE when no language matches', () => {
+    assert.equal(detectLocale('de-DE, es;q=0.8', supported), DEFAULT_LOCALE);
+    assert.equal(detectLocale('*', supported), DEFAULT_LOCALE);
+  });
+});
+
+describe('getDirection()', () => {
+  it('returns rtl for RTL languages and ltr otherwise', () => {
+    assert.equal(getDirection('en'), 'ltr');
+    assert.equal(getDirection('en-US'), 'ltr');
+    assert.equal(getDirection('he'), 'rtl');
+    assert.equal(getDirection('he-IL'), 'rtl');
+    assert.equal(getDirection('ar-SA'), 'rtl');
+    assert.equal(getDirection('fa'), 'rtl');
+  });
+});
+
+describe('runWithLocale() and currentLocale()', () => {
+  it('defaults to DEFAULT_LOCALE outside a request context', () => {
+    assert.equal(currentLocale(), DEFAULT_LOCALE);
+  });
+
+  it('propagates locale across async boundaries', async () => {
+    const seen = await runWithLocale('he', async () => {
+      await Promise.resolve();
+      return currentLocale();
+    });
+    assert.equal(seen, 'he');
+    assert.equal(currentLocale(), DEFAULT_LOCALE);
+  });
+});
 
 describe('t()', () => {
   it('returns the English message for a known key', () => {
