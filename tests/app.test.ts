@@ -1114,6 +1114,14 @@ describe('sanitiseFilename', () => {
     });
     assert.match(name, /^[\x20-\x7e]+\.epub$/);
   });
+
+  it('transliterates accented characters for Kindle even when transliterate is unchecked', () => {
+    const name = sanitiseFilename('El niño y la canción.epub', {
+      transliterate: false,
+      isKindle: true,
+    });
+    assert.strictEqual(name, 'El_nino_y_la_cancion.epub');
+  });
 });
 
 describe('POST /upload — disk limit', () => {

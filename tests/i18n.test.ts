@@ -214,6 +214,13 @@ describe('formatBytes()', () => {
     assert.equal(formatBytes(1024), '1 KB');
     assert.equal(formatBytes(1500), '2 KB');
   });
+
+  it('uses the current locale decimal separator', () => {
+    assert.equal(
+      runWithLocale('es', () => formatBytes(2.5 * MB)),
+      '2,5 MB'
+    );
+  });
 });
 
 describe('renderHtmlTemplate()', () => {
@@ -379,6 +386,26 @@ describe('catalog content', () => {
       assert.ok(used, `${key} is never used`);
     }
   });
+});
+
+describe('translated catalogs', () => {
+  const LOCALES_DIR = path.join(ROOT, 'src', 'locales');
+  const placeholders = (value: string) => (value.match(/\{\w+\}/g) ?? []).sort();
+  const tags = (value: string) => (value.match(/<[^>]*>/g) ?? []).sort();
+
+  for (const file of fs.readdirSync(LOCALES_DIR).filter((f) => f !== 'en.json')) {
+    it(`${file} has the same keys, placeholders and markup as en.json`, () => {
+      const translated: Record<string, string> = JSON.parse(
+        fs.readFileSync(path.join(LOCALES_DIR, file), 'utf8')
+      );
+      assert.deepEqual(Object.keys(translated), catalogKeys);
+      for (const key of catalogKeys) {
+        assert.ok(translated[key].trim(), `${key} is empty`);
+        assert.deepEqual(placeholders(translated[key]), placeholders(catalog[key]), key);
+        assert.deepEqual(tags(translated[key]), tags(catalog[key]), key);
+      }
+    });
+  }
 });
 
 describe('template placeholders', () => {

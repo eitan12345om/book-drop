@@ -258,10 +258,13 @@ let handleFilesId = 0;
 
 // Mirrors formatBytes() in src/i18n.ts.
 function formatBytes(bytes) {
+  const fmt = new Intl.NumberFormat(document.documentElement.lang || undefined, {
+    maximumFractionDigits: 1,
+  });
   if (bytes >= 1024 * 1024) {
-    return `${+(bytes / (1024 * 1024)).toFixed(1)} ${window.t('common.unit.mb')}`;
+    return `${fmt.format(+(bytes / (1024 * 1024)).toFixed(1))} ${window.t('common.unit.mb')}`;
   }
-  return `${Math.ceil(bytes / 1024)} ${window.t('common.unit.kb')}`;
+  return `${fmt.format(Math.ceil(bytes / 1024))} ${window.t('common.unit.kb')}`;
 }
 
 function updateSubmitState() {
