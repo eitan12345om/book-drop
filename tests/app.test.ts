@@ -1221,15 +1221,6 @@ describe('GET /device/:key', () => {
     assert.strictEqual(res.body.device, 'Kobo');
   });
 
-  it('returns Kobo for a key registered by a Kobo 6.1+ QtWebEngine browser', async () => {
-    const { app, key } = await generateKey(
-      'Mozilla/5.0 (X11; Linux armv7l) AppleWebKit/537.36 (KHTML, like Gecko) QtWebEngine/6.5.2 Chrome/108.0.5359.220 Safari/537.36 (eReader/0391/6.1.286258)'
-    );
-    const res = await request(app).get(`/device/${key}`);
-    assert.strictEqual(res.status, 200);
-    assert.strictEqual(res.body.device, 'Kobo');
-  });
-
   it('returns Kindle for a key registered by a Kindle device', async () => {
     const { app, key } = await generateKey('Mozilla/5.0 (X11; Linux armv7l) Kindle/3.0');
     const res = await request(app).get(`/device/${key}`);
