@@ -48,7 +48,6 @@ import {
   ALLOWED_TYPES,
   ALLOWED_EXTENSIONS,
 } from '../utils.js';
-import type { Ereader } from '../utils.js';
 import { makeLimiter, requireXhr } from '../middleware.js';
 import { formatBytes, t, tc } from '../i18n.js';
 
@@ -117,18 +116,14 @@ type ConversionOptions = { kindlegen: boolean; kepubify: boolean; pdfcropmargins
 
 type EpubConversion = 'Kindle' | 'Kobo';
 
-function epubConverter(
-  mimetype: string,
-  device: Ereader | null,
-  options: ConversionOptions
-): EpubConversion | null {
+function epubConverter(mimetype: string, options: ConversionOptions): EpubConversion | null {
   if (mimetype !== TYPE_EPUB) {
     return null;
   }
-  if (device === 'Kindle' && options.kindlegen) {
+  if (options.kindlegen) {
     return 'Kindle';
   }
-  if (device === 'Kobo' && options.kepubify) {
+  if (options.kepubify) {
     return 'Kobo';
   }
   return null;
@@ -381,7 +376,7 @@ export function makeUploadRouter(
           isKindle: device === 'Kindle',
         });
 
-        const converter = epubConverter(mimetype, device, conversionOptions);
+        const converter = epubConverter(mimetype, conversionOptions);
         if (converter && !(await fitsConversionLimits(req.file.path, converter))) {
           logger.warn(
             { key, tool: converter, size: req.file.size },

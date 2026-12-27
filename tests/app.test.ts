@@ -1221,6 +1221,15 @@ describe('GET /device/:key', () => {
     assert.strictEqual(res.body.device, 'Kobo');
   });
 
+  it('returns Kobo for a key registered by a Kobo 6.1+ QtWebEngine browser', async () => {
+    const { app, key } = await generateKey(
+      'Mozilla/5.0 (X11; Linux armv7l) AppleWebKit/537.36 (KHTML, like Gecko) QtWebEngine/6.5.2 Chrome/108.0.5359.220 Safari/537.36 (eReader/0391/6.1.286258)'
+    );
+    const res = await request(app).get(`/device/${key}`);
+    assert.strictEqual(res.status, 200);
+    assert.strictEqual(res.body.device, 'Kobo');
+  });
+
   it('returns Kindle for a key registered by a Kindle device', async () => {
     const { app, key } = await generateKey('Mozilla/5.0 (X11; Linux armv7l) Kindle/3.0');
     const res = await request(app).get(`/device/${key}`);
@@ -1516,6 +1525,27 @@ describe('POST /upload — EPUBs too large to convert or read', () => {
       assert.strictEqual(res.status, 200);
       assert.strictEqual(keys.get(key)!.files.length, 1);
     }
+  });
+
+  it('converts to KEPUB when kepubify is checked even if the device is unknown', async () => {
+    const epub = await baseEpub()
+      .file(
+        'OEBPS/content.opf',
+        '<?xml version="1.0" encoding="utf-8"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="id">urn:uuid:12345678-1234-1234-1234-123456789abc</dc:identifier><dc:title>Test</dc:title><dc:language>en</dc:language></metadata><manifest><item id="ch1" href="ch1.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="ch1"/></spine></package>'
+      )
+      .file(
+        'OEBPS/ch1.xhtml',
+        '<?xml version="1.0" encoding="utf-8"?><html xmlns="http://www.w3.org/1999/xhtml"><head><title>One</title></head><body><p>Hello, world.</p></body></html>'
+      )
+      .generateAsync({ type: 'nodebuffer' });
+
+    const { res, keys, key } = await upload('Mozilla/5.0 GenericBrowser/1.0', epub, {
+      kepubify: 'true',
+    });
+    assert.strictEqual(res.status, 200);
+    assert.strictEqual(res.body.conversionTool, 'Kepubify');
+    assert.strictEqual(res.body.filename, 'book.kepub.epub');
+    assert.strictEqual(keys.get(key)!.files[0].name, 'book.kepub.epub');
   });
 
   describe('metadata', () => {
