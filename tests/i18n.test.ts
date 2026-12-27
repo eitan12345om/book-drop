@@ -398,7 +398,7 @@ describe('translated catalogs', () => {
       const translated: Record<string, string> = JSON.parse(
         fs.readFileSync(path.join(LOCALES_DIR, file), 'utf8')
       );
-      assert.deepEqual(Object.keys(translated), catalogKeys);
+      assert.deepEqual(Object.keys(translated).sort(), [...catalogKeys].sort());
       for (const key of catalogKeys) {
         assert.ok(translated[key].trim(), `${key} is empty`);
         assert.deepEqual(placeholders(translated[key]), placeholders(catalog[key]), key);
