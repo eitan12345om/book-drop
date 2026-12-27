@@ -91,6 +91,11 @@ a {
     right: 0;
     @include m.flex;
     @include m.flex-gap-row(0.5rem);
+
+    [dir='rtl'] & {
+      right: auto;
+      left: 0;
+    }
   }
 }
 

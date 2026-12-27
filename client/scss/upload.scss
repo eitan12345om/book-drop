@@ -17,6 +17,11 @@
     float: left;
     clear: left;
     width: calc(57.5% - 0.625rem);
+
+    [dir='rtl'] & {
+      float: right;
+      clear: right;
+    }
   }
 
   .upload-options,
@@ -24,6 +29,11 @@
     float: right;
     clear: right;
     width: calc(42.5% - 0.625rem);
+
+    [dir='rtl'] & {
+      float: left;
+      clear: left;
+    }
   }
 
   details#history.card {
@@ -519,6 +529,10 @@ details#history {
     border-top: 1.5px solid currentColor;
     transform: rotate(45deg);
     transition: transform 0.15s;
+
+    [dir='rtl'] & {
+      transform: rotate(-135deg);
+    }
   }
 }
 
@@ -579,6 +593,11 @@ details#history {
   gap: 0.5rem;
   z-index: 1000;
   pointer-events: none;
+
+  [dir='rtl'] & {
+    right: auto;
+    left: 32px;
+  }
 }
 
 .toast {
@@ -648,6 +667,11 @@ details#history {
   margin: 0 0 0.9rem;
   padding-right: 2rem;
   @include m.theme-prop(color, 'text');
+
+  [dir='rtl'] & {
+    padding-right: 0;
+    padding-left: 2rem;
+  }
 }
 
 .howto-close {
@@ -677,6 +701,11 @@ details#history {
   &:hover {
     @include m.theme-prop(background, 'border');
     @include m.theme-prop(color, 'text');
+  }
+
+  [dir='rtl'] & {
+    right: auto;
+    left: 0.6rem;
   }
 }
 

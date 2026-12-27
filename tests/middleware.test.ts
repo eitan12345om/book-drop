@@ -1,3 +1,4 @@
+import path from 'path';
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import request from 'supertest';
@@ -7,7 +8,9 @@ import {
   makeRequireMatchingAgent,
   makeLimiter,
   requireXhr,
+  serveHtml,
 } from '../src/middleware.js';
+import { runWithLocale } from '../src/i18n.js';
 import type { KeyInfo } from '../src/types.js';
 
 function makeKeyInfo(agent: string): KeyInfo {
@@ -125,5 +128,22 @@ describe('requireXhr', () => {
     const res = await request(makeXhrApp()).post('/test').set('X-Requested-With', 'XMLHttpRequest');
     assert.strictEqual(res.status, 200);
     assert.deepStrictEqual(res.body, { ok: true });
+  });
+});
+
+describe('serveHtml', () => {
+  it('injects lang="he" dir="rtl" and Vary: Accept-Language when locale is Hebrew', async () => {
+    const viewsDir = path.resolve(import.meta.dirname, '..', 'client', 'views');
+    const app = express();
+    app.get('/', (_req, res, next) => {
+      runWithLocale('he', () => {
+        void serveHtml(viewsDir, 'upload.html', res, next, { nonce: 'test-nonce' });
+      });
+    });
+
+    const res = await request(app).get('/');
+    assert.strictEqual(res.status, 200);
+    assert.match(res.text, /<html lang="he" dir="rtl">/);
+    assert.match(res.headers.vary ?? '', /Accept-Language/i);
   });
 });

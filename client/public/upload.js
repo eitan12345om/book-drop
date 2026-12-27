@@ -304,6 +304,7 @@ function setFiles(files) {
       li.dataset.index = idx;
       const nameSpan = document.createElement('span');
       nameSpan.className = 'fq-name';
+      nameSpan.dir = 'auto';
       nameSpan.textContent = f.name;
       const sizeSpan = document.createElement('span');
       sizeSpan.className = 'fq-size';
@@ -414,6 +415,7 @@ function renderHistory() {
     const li = document.createElement('li');
     const nameSpan = document.createElement('span');
     nameSpan.className = 'history-name';
+    nameSpan.dir = 'auto';
     nameSpan.textContent = entry.name;
     const timeSpan = document.createElement('span');
     timeSpan.className = 'history-time';

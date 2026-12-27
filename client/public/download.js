@@ -159,6 +159,7 @@ function renderDownloads(files, urls) {
       a.innerHTML =
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10 2a.75.75 0 0 1 .75.75v8.69l2.47-2.47a.75.75 0 1 1 1.06 1.06l-3.75 3.75a.75.75 0 0 1-1.06 0L5.72 10.03a.75.75 0 1 1 1.06-1.06l2.47 2.47V2.75A.75.75 0 0 1 10 2ZM3.75 15a.75.75 0 0 0 0 1.5h12.5a.75.75 0 0 0 0-1.5H3.75Z"/></svg>';
       var span = document.createElement('span');
+      span.setAttribute('dir', 'auto');
       span.textContent = file.name;
       a.appendChild(span);
       row.appendChild(a);
@@ -210,12 +211,14 @@ function renderDownloads(files, urls) {
           fieldEl.textContent = metadataFieldLabel(field);
           var beforeEl = document.createElement('span');
           beforeEl.className = 'metadata-before';
+          beforeEl.setAttribute('dir', 'auto');
           beforeEl.textContent = change.before || window.t('download.js.metadataNone');
           var arrowEl = document.createElement('span');
           arrowEl.className = 'metadata-arrow';
           arrowEl.textContent = '\u2192';
           var afterEl = document.createElement('span');
           afterEl.className = 'metadata-after';
+          afterEl.setAttribute('dir', 'auto');
           afterEl.textContent = change.after;
           diffRow.appendChild(fieldEl);
           diffRow.appendChild(beforeEl);
@@ -245,6 +248,7 @@ function renderDownloads(files, urls) {
       link.innerHTML =
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M12.232 4.232a2.5 2.5 0 0 1 3.536 3.536l-1.225 1.224a.75.75 0 0 0 1.061 1.06l1.224-1.224a4 4 0 0 0-5.656-5.656l-3 3a4 4 0 0 0 .225 5.865.75.75 0 0 0 .977-1.138 2.5 2.5 0 0 1-.142-3.667l3-3Z"/><path d="M11.603 7.963a.75.75 0 0 0-.977 1.138 2.5 2.5 0 0 1 .142 3.667l-3 3a2.5 2.5 0 0 1-3.536-3.536l1.225-1.224a.75.75 0 0 0-1.061-1.06l-1.224 1.224a4 4 0 1 0 5.656 5.656l3-3a4 4 0 0 0-.225-5.865Z"/></svg>';
       var urlSpan = document.createElement('span');
+      urlSpan.setAttribute('dir', 'ltr');
       urlSpan.textContent = urls[i];
       link.appendChild(urlSpan);
       downloadList.appendChild(link);
