@@ -17,6 +17,11 @@
     float: left;
     clear: left;
     width: calc(57.5% - 0.625rem);
+
+    [dir='rtl'] & {
+      float: right;
+      clear: right;
+    }
   }
 
   .upload-options,
@@ -24,6 +29,11 @@
     float: right;
     clear: right;
     width: calc(42.5% - 0.625rem);
+
+    [dir='rtl'] & {
+      float: left;
+      clear: left;
+    }
   }
 
   details#history.card {
