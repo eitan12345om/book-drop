@@ -1,6 +1,40 @@
 @use 'tokens' as t;
 @use 'mixins' as m;
 
+@include m.breakpoint-up('lg') {
+  .wrapper {
+    max-width: 1020px;
+  }
+
+  .upload-layout::after {
+    content: '';
+    display: block;
+    clear: both;
+  }
+
+  .upload-primary,
+  .upload-actions {
+    float: left;
+    clear: left;
+    width: calc(57.5% - 0.625rem);
+  }
+
+  .upload-options,
+  details#history {
+    float: right;
+    clear: right;
+    width: calc(42.5% - 0.625rem);
+  }
+
+  details#history.card {
+    margin-top: 0;
+  }
+
+  .upload-options .options-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 .field-label {
   display: block;
   font-size: t.$font-base;
