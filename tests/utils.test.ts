@@ -10,6 +10,7 @@ import type express from 'express';
 import {
   isValidKey,
   isValidUrl,
+  detectEreader,
   isEreaderAgent,
   clientIp,
   clientNetwork,
@@ -489,6 +490,23 @@ describe('isEreaderAgent', () => {
 
   it('rejects a regular browser', () => {
     assert.strictEqual(isEreaderAgent('Mozilla/5.0 Chrome/120 Safari/537.36'), false);
+  });
+});
+
+describe('detectEreader', () => {
+  it('recognises Kobo Touch and Kobo 6.1+ QtWebEngine user-agents', () => {
+    assert.strictEqual(detectEreader('Mozilla/5.0 (Linux; Kobo Touch 4.39)'), 'Kobo');
+    assert.strictEqual(
+      detectEreader(
+        'Mozilla/5.0 (X11; Linux armv7l) AppleWebKit/537.36 (KHTML, like Gecko) QtWebEngine/6.5.2 Chrome/108.0.5359.220 Safari/537.36 (eReader/0391/6.1.286258)'
+      ),
+      'Kobo'
+    );
+  });
+
+  it('returns null for generic eReader or regular browser user-agents', () => {
+    assert.strictEqual(detectEreader('eReader/1.0 (Model X)'), null);
+    assert.strictEqual(detectEreader('Mozilla/5.0 Chrome/120 Safari/537.36'), null);
   });
 });
 

@@ -212,7 +212,7 @@ export type Ereader = 'Kobo' | 'Kindle' | 'Tolino';
 // Match only tokens no phone or desktop browser sends: a false positive serves a phone
 // the receive page, where it can't upload.
 const EREADER_PATTERNS: ReadonlyArray<[Ereader, RegExp]> = [
-  ['Kobo', /kobo/i],
+  ['Kobo', /kobo|\(eReader\/\d+\//i],
   ['Kindle', /kindle/i],
   ['Tolino', /tolino/i],
 ];
