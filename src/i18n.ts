@@ -75,10 +75,11 @@ export function tc(group: PluralGroup, count: number, params?: Params): string {
 
 /** Byte counts for display, e.g. "100 MB", "2.5 MB", "1 KB". */
 export function formatBytes(bytes: number): string {
+  const fmt = new Intl.NumberFormat(currentLocale(), { maximumFractionDigits: 1 });
   if (bytes >= 1024 * 1024) {
-    return `${+(bytes / (1024 * 1024)).toFixed(1)} ${t('common.unit.mb')}`;
+    return `${fmt.format(+(bytes / (1024 * 1024)).toFixed(1))} ${t('common.unit.mb')}`;
   }
-  return `${Math.ceil(bytes / 1024)} ${t('common.unit.kb')}`;
+  return `${fmt.format(Math.ceil(bytes / 1024))} ${t('common.unit.kb')}`;
 }
 
 /** Keys the upload page's client scripts read through `window.t` / `window.tc`. */

@@ -78,10 +78,11 @@ export function sanitiseFilename(
   options: { transliterate: boolean; isKindle: boolean }
 ): string {
   let filename = originalname;
-  if (options.transliterate) {
+  // Kindle only supports a limited ASCII character set in filenames, so
+  // transliterate before stripping non-ASCII (e.g. "niño" -> "nino", not "ni_o").
+  if (options.transliterate || options.isKindle) {
     filename = sanitize(doTransliterate(filename));
   }
-  // Kindle only supports a limited ASCII character set in filenames
   if (options.isKindle) {
     filename = filename.replace(/[^.\w\-"'()]/g, '_');
   }
